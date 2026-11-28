@@ -446,3 +446,8 @@ protocol below is run once; every result is reported.
   (8/10 better), SB −0.141 (9/10), CT −0.033 (6/10; non-harm). Secondary
   STATIC_pop25 vs none: WH −0.214 (9/10), SB −0.125 (6/10): the fixed dose
   has a similar effect. Results: `experiments/cac/T8_RESULTS.md`, doc 16 §10.
+- CAC T9 (2026-11-28, 60 runs, validation only, new seeds 81-90, budget
+  1.5e5, CTX=0): budget generalization of CAC v5, criterion MET. Final: WH
+  −0.087 (10/10 better), SB −0.102 (9/10). STATIC_pop25: WH −0.058 (6/10),
+  SB −0.025 (6/10); online decision beats the fixed dose at this budget.
+  Results: `experiments/cac/T9_RESULTS.md`, doc 16 §12.

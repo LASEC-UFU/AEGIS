@@ -744,6 +744,24 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - Registrei o T9 antes de rodar (doc 16 §11): WH e SB com orçamento 1,5×10⁵ e sementes 81–90; critério igual ao do T8.
 - **Decisão do usuário (A2):** mudar a população ou o teto de regressores do pacote, porque isso altera o pacote A1.
 
+### 2026-11-28 — T9: o ganho do CAC v5 generaliza para orçamento 1,5×10⁵ [artigo]
+
+- O T9 completou todas as execuções (WH 30; SB 30), sem falhas. Saída da análise congelada: `experiments/cac/T9_RESULTS.md`.
+- **cac5 vs none, validação final:**
+  - WH: −0,087 (10 melhores / 0 piores; teste do sinal p ≈ 0,002);
+  - SB: −0,102 (9 / 1; p ≈ 0,02).
+  - **O critério pré-registrado foi atendido.**
+- **Secundário, `STATIC_pop25` vs `none`:**
+  - WH: −0,058 (6 / 4);
+  - SB: −0,025 (6 / 4).
+  - Com orçamento maior, a decisão online supera a dose fixa.
+- [artigo] Juntando T8 e T9: o v5 melhora a validação final em 36 de 40 pares no WH e no SB, com sementes novas e critérios fixados antes, e o CT não piora.
+- [limitação] Só validação; n = 10 por condição; o conjunto de teste está fechado.
+- Fim do plano autorizado para execução sem supervisão. O que resta depende do usuário:
+  - adotar o v5 ou mudar o pacote (A2);
+  - estratégia do artigo;
+  - quando abrir o teste.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

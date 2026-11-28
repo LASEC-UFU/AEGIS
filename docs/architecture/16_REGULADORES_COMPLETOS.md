@@ -409,3 +409,36 @@ mediana de d < 0, com pelo menos 7 de 10 sementes melhores.
 
 **Se falhar:** o ganho do v5 fica declarado como limitado ao orçamento
 medido.
+
+## 12. Resultados do T9 (2026-11-28)
+
+**Execuções:** 60, todas completas e sem falhas (WH 30, SB 30), com
+CTX=0. Análise congelada: `experiments/cac/T9_RESULTS.md`.
+
+| sistema | comparação | mediana d final | melhores / piores (final) | mediana d fim |
+|---|---|---|---|---|
+| WH | cac5 vs none | −0,087 | 10 / 0 | −0,099 |
+| WH | STATIC_pop25 vs none | −0,058 | 6 / 4 | −0,065 |
+| SB | cac5 vs none | −0,102 | 9 / 1 | −0,145 |
+| SB | STATIC_pop25 vs none | −0,025 | 6 / 4 | −0,079 |
+
+**Critério: ATENDIDO.** Pelo teste do sinal na métrica final:
+- WH 10/0 dá p ≈ 0,002;
+- SB 9/1 dá p ≈ 0,02.
+
+**Leitura.**
+- [artigo] O ganho do v5 se mantém com orçamento 2,5 vezes maior.
+- [artigo] Neste orçamento, a decisão online supera a dose fixa desde o
+  início, tanto em mediana quanto em consistência. Isso inverte a
+  comparação do WH no T8.
+- Uma interpretação, ainda não testada: com mais orçamento, a população
+  pequena desde o início converge cedo demais, e reduzir só depois da
+  geração 50 preserva a exploração inicial.
+
+**Resumo do CAC v5** (T8 + T9; 40 pares no WH e no SB, sementes novas):
+- melhora a validação final em 36 de 40 pares;
+- o CT não piora.
+
+[limitação] Tudo é validação, com n = 10 por condição; o conjunto de teste
+continua fechado. Adotar o v5 (ou a população 25) no pacote é decisão do
+usuário (A2).
