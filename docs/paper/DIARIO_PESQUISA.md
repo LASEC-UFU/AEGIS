@@ -762,6 +762,24 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
   - estratégia do artigo;
   - quando abrir o teste.
 
+### 2026-11-29 — A2 pré-registrado (decisão do usuário: população 25, teto 79) [artigo]
+
+- **Decisão do usuário (2026-11-29):** "faça o A2 e coloque a população em 25 e o teto em 79 regressores".
+- **Pré-registro:** `experiments/a2/A2_PREREG.md`, junto com `run_a2.sh` e `tool/experiments/a2_analysis.dart`.
+  - Configuração: a do A1 com `populationSize` = 25 e `maxRegressors` = 79. Sem CAC.
+  - Dados, sementes (1–10) e orçamentos iguais aos do A1.
+  - Critério principal: A2 contra A1 no teste, no WH e no SB, com razão mediana < 1 e Holm < 0,05 (Wilcoxon exato, unilateral).
+  - Secundário: A2 contra 1.1.0, com o gate do A1.
+- **Desvio encontrado antes de rodar.** O binário congelado do A1 (`build_a1`) limita `maxRegressors` a 40.
+  - Com ele, o A2 rodaria com teto 40, não 79.
+  - O A2 usa o `build_sig`. Com a configuração do A1 ele é bit-idêntico ao `build_a1` (CT, semente 7, 3×10⁴; validação 0,06101001726 nos dois) e respeita o teto 79.
+  - Registrado no pré-registro (§3.1).
+- [limitação] **O teste do WH e do SB já tinha sido aberto no A1.**
+  - As mudanças vieram só de validação (T7 a T9), mas escolhidas por quem já conhecia o teste do A1.
+  - Não há teste reservado novo. A comparação é confirmatória só no sentido fraco.
+- [limitação] A combinação população 25 + teto 79 nunca foi medida.
+- **Cegamento:** as métricas de teste ficam sem leitura até as 30 execuções terminarem e o manifesto ser enviado ao git.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
