@@ -798,6 +798,18 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - **Correção de registro.** O filtro do prefixo "Running build hooks" (sed) apagou a linha de título nas saídas de T6b, T8, T9 e A2. Restaurei o título exatamente como os scripts o imprimem; números e tabelas não foram tocados.
   - O título do T9 diz "T8" porque o T9 usa o mesmo script de análise, apontado para outra pasta.
 
+### 2026-11-29 — A3 pré-registrado (decisão do usuário: CAC v5, mais sementes) [artigo]
+
+- **Decisão do usuário:** "faça o A3 com o CAC v5 e mais sementes".
+- **Pré-registro:** `experiments/a3/A3_PREREG.md`, junto com `run_a3.sh` e `tool/experiments/a3_analysis.dart`.
+  - Braços `none` e `cac5`, ambos no A1 com `postProcessGuard`, CTX=0 (a configuração do T8 e do T9).
+  - Executor Dart com a DLL do `build_sig`.
+  - Sementes 1–30, três sistemas, orçamentos do A1. São 180 execuções, cerca de 15 h.
+- **Critério:** cac5 contra none no teste, no WH e no SB, com razão mediana < 1 e Holm < 0,05.
+- **Wilcoxon exato com n = 30:** calculado por programação dinâmica. Conferi contra a enumeração do A1 e do A2 em 200 casos com empates.
+- **Verificação prévia:** o executor grava `report.metrics.test`. Conferi com o próprio `est.csv` como teste falso, sem ler o teste real.
+- [limitação] O teste do WH e do SB já foi aberto no A1 e no A2. A comparação é confirmatória só no sentido fraco.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
