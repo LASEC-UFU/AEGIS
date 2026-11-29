@@ -1,3 +1,4 @@
+# CAC T8: CAC v5 (mapa medido do conjunto completo) contra o pacote A1 (validação)
 
 d = log(RMSE agente / RMSE referência), pareado por semente; negativo = melhor. Principal: validação final reportada. Secundária: campeão no fim da busca.
 

@@ -451,3 +451,10 @@ protocol below is run once; every result is reported.
   −0.087 (10/10 better), SB −0.102 (9/10). STATIC_pop25: WH −0.058 (6/10),
   SB −0.025 (6/10); online decision beats the fixed dose at this budget.
   Results: `experiments/cac/T9_RESULTS.md`, doc 16 §12.
+- A2 (2026-11-29, 30 runs, test read once; test already opened in A1): A1
+  config + populationSize=25 + maxRegressors=79 (user decision), build_sig
+  (build_a1 clamps maxRegressors at 40; bit-identical otherwise). Primary
+  criterion vs A1 NOT met: WH ratio 0.878 (Holm 0.084), SB 0.911 (Holm
+  0.116); favourable direction, inconclusive. Secondary: vs 1.1.0 gate met
+  (0.177, 0.084); CT worse (1.44); K ~1.8x, wall time ~2.1x. A1 remains the
+  reference package. Results: `experiments/a2/A2_RESULTS.md`, `A2_REPORT.md`.

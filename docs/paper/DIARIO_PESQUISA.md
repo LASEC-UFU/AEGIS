@@ -780,6 +780,24 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - [limitação] A combinação população 25 + teto 79 nunca foi medida.
 - **Cegamento:** as métricas de teste ficam sem leitura até as 30 execuções terminarem e o manifesto ser enviado ao git.
 
+### 2026-11-29 — A2: critério principal NÃO atingido (direção favorável; inconclusivo) [artigo]
+
+- O A2 completou as 30 execuções, sem falhas (06:00–10:57).
+  - Enviei o manifesto (`548cda9`) antes da análise.
+  - A análise congelada rodou uma vez. Saídas: `experiments/a2/A2_RESULTS.md` e `A2_REPORT.md`.
+- **A2 contra A1, teste:**
+  - WH: razão 0,878 (p 0,042; Holm 0,084);
+  - SB: razão 0,911 (p 0,116; Holm 0,116).
+  - **Critério não atingido.** O A1 continua como referência; o A2 fica reportado como inconclusivo, com direção favorável.
+- **Secundários:**
+  - A2 contra 1.1.0: gate atingido (WH 0,177; SB 0,084).
+  - Validação, A2 contra A1: WH p 0,010; SB p 0,16.
+  - CT pior no teste (razão 1,44; 3 divergências em cada braço).
+  - K cerca de 1,8 vez maior e tempo de parede cerca de 2,1 vezes maior no WH e no SB.
+- [limitação] O teste já estava aberto desde o A1, e n = 10.
+- **Correção de registro.** O filtro do prefixo "Running build hooks" (sed) apagou a linha de título nas saídas de T6b, T8, T9 e A2. Restaurei o título exatamente como os scripts o imprimem; números e tabelas não foram tocados.
+  - O título do T9 diz "T8" porque o T9 usa o mesmo script de análise, apontado para outra pasta.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

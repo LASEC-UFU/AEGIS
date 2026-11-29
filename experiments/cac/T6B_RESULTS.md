@@ -1,3 +1,4 @@
+# CAC T6b: validationContext (validação na convenção reportada), com e sem CAC v4.1 (validação)
 
 d = log(RMSE agente / RMSE referência), pareado por semente; negativo = melhor. Principal: validação final reportada. Secundária: campeão no fim da busca (convenções diferentes entre braços _ctx e none_guard).
 
