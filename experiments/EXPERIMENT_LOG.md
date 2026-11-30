@@ -465,3 +465,11 @@ protocol below is run once; every result is reported.
   (T9 SB effect does not replicate at n=30). CT (secondary): 0.889 (19/10,
   p 0.030), divergences 1 vs 5, exploratory. Results:
   `experiments/a3/A3_RESULTS.md`, `A3_REPORT.md`.
+- E-SS gates 0/1 (2026-11-30, 540 runs, validation only; doc 17): state-space
+  backbone + dense NL-LFR, LM on simulation error. Analysis defect found and
+  corrected per the pre-registered rule (diverged runs were scored 0 instead
+  of +inf; decision flipped from ABANDON to ADVANCE; both outputs kept).
+  Corrected: WH 1.23 mV median (A1 8.55; ratio 0.144; best seed 0.33 mV),
+  SB 0.192 mV (A1 0.309; 0.619); CT fails (linear 0.96 V; NL 0.91 vs A1
+  0.43). Validation divergence in large configs. Results:
+  `experiments/ess/ESS_RESULTS.md`, `ESS_REPORT.md`.

@@ -867,6 +867,21 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
   - Seleção pela mediana de V_A.
   - Avança se WH ≤ 4,3 mV e SB ≤ 0,325 mV; abandona se WH ≥ 8,55 mV.
 
+### 2026-11-30 — E-SS portões 0 e 1: AVANÇAR (após corrigir um defeito da análise) [artigo]
+
+- Os portões completaram as 540 execuções. Saídas em `experiments/ess/`.
+- **Defeito encontrado ao ler a saída:**
+  - o `aegis_ss` grava `train`, `va` e `vb` = 0 quando a simulação diverge (só `val` fica nulo);
+  - a análise congelada escolheu no WH uma configuração com 5/10 divergências e decidiu "ABANDONAR" (saída preservada em `ESS_RESULTS_v0_defeito.md`).
+- **Correção:** a análise passou a aplicar a regra escrita no pré-registro (§4: divergência = +∞). Nada mais mudou. A decisão se inverte para **AVANÇAR**.
+- **Resultados, mediana de 10 sementes:**
+  - WH: 1,23 mV contra 8,55 do A1 (razão 0,144); melhor semente 0,33–0,43 mV.
+  - SB: 0,192 mV contra 0,309 (razão 0,619).
+  - CT: reprovado no portão 0 (base linear 0,96 V); NL-LFR 0,91 V contra 0,43 do A1.
+- [limitação] Divergência na validação em configurações grandes; o CT falha nesta forma.
+- [artigo] Ajuste de segundos a minutos, contra cerca de 40 minutos do A1.
+- **Próximo passo:** portão 2 (busca simbólica), com estabilidade, a correção do `aegis_ss` e primitivas físicas.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

@@ -16,6 +16,21 @@ double median(List<double> v) {
 
 double num_(dynamic x) => x is num ? x.toDouble() : double.infinity;
 
+/// Correction (2026-11-30, after the first run of this script; see ESS_RESULTS_v0_defeito.md):
+/// aegis_ss writes val = null on divergence but leaves train/va/vb = 0. ESS_PREREG.md §4
+/// says divergence counts as +inf, so a null val makes train/va/vb +inf (null) as well.
+Map<String, dynamic> divergedAsInfinity(Map<String, dynamic> r) {
+  for (final k in ['linear', 'nonlinear']) {
+    final b = r[k];
+    if (b is Map && b['val'] == null) {
+      for (final f in ['train', 'va', 'vb']) {
+        b[f] = null;
+      }
+    }
+  }
+  return r;
+}
+
 double a1Val(String b) {
   final v = <double>[];
   final d = Directory('experiments/results_a1/$b');
@@ -41,7 +56,7 @@ void main() {
       final name = cd.path.split(RegExp(r'[\\/]')).last;
       runs[name] = [
         for (final fl in cd.listSync().whereType<File>().where((x) => RegExp(r'seed_\d+\.json$').hasMatch(x.path)))
-          jsonDecode(fl.readAsStringSync()) as Map<String, dynamic>
+          divergedAsInfinity(jsonDecode(fl.readAsStringSync()) as Map<String, dynamic>)
       ];
     }
     final a1 = a1Val(b);
