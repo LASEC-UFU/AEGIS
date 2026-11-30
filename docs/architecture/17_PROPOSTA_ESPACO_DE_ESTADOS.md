@@ -198,6 +198,31 @@ dados → [L] base linear: ARX de ordem alta (QR) → realização (SVD de Hanke
 | Veto de admissibilidade, `sim_refiner` (LM com sensibilidades exatas) | Generalizar de NARX para estados |
 | CAC | Opcional depois: o portão de sobreajuste e o mapa de impacto se reaprendem |
 
+### 4.2.1 Expoentes reais (pergunta do usuário, 2026-11-30)
+
+**Continuam.**
+- **Hoje:** os fatores com expoente real são atrasos de u e y.
+- **No AEGIS-SS:** são os sinais de g, ou seja, estados, `z` e `u`. As
+  formas racionais continuam.
+- Só a base linear (A, B, C, D) não tem expoente.
+
+**Domínio.** O modo `hybrid` (`cpp/include/aegis/safe_power.hpp`) já define
+`sign(x)·|x|^p` para p fracionário e `x^p` exato para p inteiro. Estados que
+trocam de sinal não exigem semântica nova.
+
+**Sentido físico [H].**
+- CT: `√nível` (Torricelli) sobre estado.
+- WH: compressão `sign(z)|z|^p`, p < 1, para o diodo.
+- SB: `x³` (Duffing).
+
+**Cuidados.**
+1. Fixar uma realização normalizada (balanceada) da base antes da busca. O
+   estado não tem escala única, e `x^p` depende da escala.
+2. Suavizar `|x|^p` perto de 0 para p < 1 nas sensibilidades do LM, porque
+   a derivada é infinita em 0 e os estados cruzam o zero com frequência.
+3. **Opção do portão 2 [H]:** com o espaço de busca pequeno, o LM pode
+   refinar p contínuo além da grade de 0,5, com `∂/∂p = x^p·ln|x|`.
+
 ### 4.3 O menor experimento
 
 **E-SS** (pré-registrar antes de rodar). Só validação. Mesmas divisões do
