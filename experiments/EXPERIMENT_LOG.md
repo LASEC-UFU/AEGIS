@@ -458,3 +458,10 @@ protocol below is run once; every result is reported.
   0.116); favourable direction, inconclusive. Secondary: vs 1.1.0 gate met
   (0.177, 0.084); CT worse (1.44); K ~1.8x, wall time ~2.1x. A1 remains the
   reference package. Results: `experiments/a2/A2_RESULTS.md`, `A2_REPORT.md`.
+- A3 (2026-11-29/30, 180 runs, seeds 1-30, test read once; test already
+  opened in A1/A2): CAC v5 vs none, both A1 + postProcessGuard (user
+  decision). Primary criterion NOT met: WH ratio 0.921 (19/11, Holm 0.047,
+  met), SB 0.983 (15/15, p 0.63, not met). Validation: WH p 0.052, SB p 0.35
+  (T9 SB effect does not replicate at n=30). CT (secondary): 0.889 (19/10,
+  p 0.030), divergences 1 vs 5, exploratory. Results:
+  `experiments/a3/A3_RESULTS.md`, `A3_REPORT.md`.

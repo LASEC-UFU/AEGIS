@@ -810,6 +810,21 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - **Verificação prévia:** o executor grava `report.metrics.test`. Conferi com o próprio `est.csv` como teste falso, sem ler o teste real.
 - [limitação] O teste do WH e do SB já foi aberto no A1 e no A2. A comparação é confirmatória só no sentido fraco.
 
+### 2026-11-30 — A3: critério principal NÃO atingido (WH sim, SB não) [artigo]
+
+- O A3 completou as 180 execuções, sem falhas (29/11 15:36 a 30/11 04:05).
+  - Enviei o manifesto (`1dab601`) antes da análise.
+  - A análise congelada rodou uma vez. Saídas: `experiments/a3/A3_RESULTS.md` e `A3_REPORT.md`.
+- **cac5 contra none, teste, n = 30:**
+  - WH: razão 0,921 (19 melhores / 11 piores; p 0,024; Holm 0,047) → atingido;
+  - SB: razão 0,983 (15 / 15; p 0,63) → não atingido.
+  - **Critério não atingido**, porque exigia os dois sistemas.
+- **Secundários:**
+  - Validação: WH p 0,052; SB p 0,35. O efeito do T9 no SB não se repete com 30 sementes.
+  - CT: razão 0,889 (19 / 10; p 0,030); divergências 1 contra 5; K 11,5 contra 24,5. Não-dano atendido; a melhora é exploratória.
+- [limitação] O teste já estava aberto (A1 e A2).
+- [artigo] Com n = 10, a validação superestimou o efeito no SB.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
