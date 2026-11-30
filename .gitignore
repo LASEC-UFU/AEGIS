@@ -66,6 +66,7 @@ cpp/build_a1/
 cpp/build_dev/
 cpp/build_cap/
 cpp/build_sig/
+cpp/build_ss/
 experiments/results_phase0/*/e3/
 experiments/transfer/
 experiments/results_perf/
@@ -73,5 +74,6 @@ experiments/results_p6/
 experiments/results_a1/
 experiments/results_a2/
 experiments/results_a3/
+experiments/results_ess/
 experiments/results_cac/
 .wt/

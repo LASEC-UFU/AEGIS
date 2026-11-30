@@ -848,6 +848,25 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - **Proposta de teste lacrado novo** a partir de segmentos de treino oficial nunca carregados (WH [65200, 105200); SB [60650, 105712)). Decisão do usuário.
 - [limitação] Parte dos números da literatura vem de resumos ([R] no doc 17), não conferidos linha a linha.
 
+### 2026-11-30 — E-SS portões 0 e 1: lacre, implementação e pré-registro (doc 17) [artigo]
+
+- O usuário autorizou seguir com a proposta do doc 17.
+- **Lacre de teste novo:** `experiments/sealed/HOLDOUT_SEAL.md`.
+  - WH [65200, 105200) e SB multisine [60650, 105712), nunca carregados.
+  - O `est_full.csv` do WH existe, mas nenhuma execução o usou.
+- **Implementação:** `cpp/tools/ss_core.hpp` + `ss_ident.cpp` (`aegis_ss`) e `ss_tests`, num build novo `cpp/build_ss`.
+  - **Desvio das regras de build, com motivo:** não usei o `build_sig` porque os binários dele têm hash nos manifestos do A2 e do A3.
+  - Conteúdo: espaço de estados com entradas [u, 1]; base linear por ARX → Ho–Kalman → LM por erro de saída; NL-LFR com polinômio separável em nz canais; LM com sensibilidades exatas.
+- **Testes:** todos passam.
+  - Sensibilidades contra diferenças finitas: erro 9×10⁻¹¹.
+  - Linear de 2ª ordem: recuperação exata.
+  - NL-LFR cúbico: 5,7×10⁻¹⁶, contra 0,50 do linear.
+- **Ensaio de tempo, só com linhas de treino** (WH [0, 4000) e [4000, 4100)): 0,9 s; linear 44,9 mV; NL-LFR 4,1 mV. Serviu só para dimensionar a grade.
+- **Pré-registro:** `experiments/ess/ESS_PREREG.md`, junto com `run_ess.sh` e `ess_analysis.dart`.
+  - 18 configurações × 10 sementes por sistema.
+  - Seleção pela mediana de V_A.
+  - Avança se WH ≤ 4,3 mV e SB ≤ 0,325 mV; abandona se WH ≥ 8,55 mV.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

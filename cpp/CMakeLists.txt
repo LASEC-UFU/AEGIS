@@ -156,6 +156,16 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   target_compile_definitions(aegis_p6 PRIVATE AEGIS_EXPORTS)
   aegis_set_options(aegis_p6)
   aegis_static_runtime(aegis_p6)
+
+  # E-SS (experiments/ess/ESS_PREREG.md, doc 17): state-space backbone and
+  # NL-LFR gates. Self-contained header (tools/ss_core.hpp); no core change.
+  add_executable(aegis_ss tools/ss_ident.cpp)
+  aegis_set_options(aegis_ss)
+  aegis_static_runtime(aegis_ss)
+  add_executable(ss_tests tools/ss_tests.cpp)
+  aegis_set_options(ss_tests)
+  aegis_static_runtime(ss_tests)
+  add_test(NAME ss_tests COMMAND ss_tests)
 endif()
 
 # ── WASM target (Emscripten only) ────────────────────────────────
