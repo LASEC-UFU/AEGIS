@@ -825,6 +825,29 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - [limitação] O teste já estava aberto (A1 e A2).
 - [artigo] Com n = 10, a validação superestimou o efeito no SB.
 
+### 2026-11-30 — Análise e proposta: AEGIS-SS, busca simbólica em espaço de estados (doc 17) [artigo]
+
+- **Pedido do usuário:** análise profunda, pesquisa na literatura e proposta embasada, mesmo que disruptiva.
+- **Síntese interna, no teste:**
+  - WH 9,3 mV contra o melhor publicado 0,24 mV, uma distância de 35–40×;
+  - SB 0,33–0,35 mV, já no nível da literatura;
+  - CT 0,61–0,71 V, pior que o modelo linear de espaço de estados (0,60).
+  - O A2 e o CAC (até −8%) mostram retorno decrescente dentro do NARX.
+- **Literatura (fontes no doc 17):** no WH, tudo abaixo de 0,5 mV vem de espaço de estados com base linear inicializada pela BLA e erro de simulação.
+  - Exemplos: SUBNET/DS3M 0,24; NL-LFR 0,30; PNLSS 0,42.
+  - Os NARX ficam entre 9 e 30 mV (GP-NARX 12,8; TAG-GP 23,5; pNARX 30,5).
+  - Não encontrei busca simbólica evolutiva sobre essa topologia.
+- **Recomendação:** S-1, AEGIS-SS.
+  - Base linear densa de estados (BLA → OE por LM).
+  - Não linearidade simbólica evoluída sobre estados e o canal z.
+  - LM por erro de simulação.
+- **Menor experimento (a pré-registrar):**
+  - Portão 0: base linear.
+  - Portão 1: NL-LFR/PNLSS denso contra o A1 na validação. Avança se WH ≤ 4,3 mV; abandona se ≥ 8,55 mV.
+  - Portão 2: evolução simbólica com 30 sementes.
+- **Proposta de teste lacrado novo** a partir de segmentos de treino oficial nunca carregados (WH [65200, 105200); SB [60650, 105712)). Decisão do usuário.
+- [limitação] Parte dos números da literatura vem de resumos ([R] no doc 17), não conferidos linha a linha.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
