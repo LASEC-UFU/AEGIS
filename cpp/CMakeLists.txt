@@ -166,6 +166,14 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   aegis_set_options(ss_tests)
   aegis_static_runtime(ss_tests)
   add_test(NAME ss_tests COMMAND ss_tests)
+  # E-SS gate 2 (experiments/ess/ESS2_PREREG.md): symbolic g (tools/ss_sym.hpp).
+  add_executable(aegis_ss2 tools/ss2_ident.cpp)
+  aegis_set_options(aegis_ss2)
+  aegis_static_runtime(aegis_ss2)
+  add_executable(ss2_tests tools/ss2_tests.cpp)
+  aegis_set_options(ss2_tests)
+  aegis_static_runtime(ss2_tests)
+  add_test(NAME ss2_tests COMMAND ss2_tests)
 endif()
 
 # ── WASM target (Emscripten only) ────────────────────────────────

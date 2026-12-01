@@ -882,6 +882,23 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - [artigo] Ajuste de segundos a minutos, contra cerca de 40 minutos do A1.
 - **Próximo passo:** portão 2 (busca simbólica), com estabilidade, a correção do `aegis_ss` e primitivas físicas.
 
+### 2026-12-01 — E-SS portão 2: implementação, testes e pré-registro [artigo]
+
+- O usuário pediu para continuar.
+- **Implementação:** `cpp/tools/ss_sym.hpp` + `ss2_ident.cpp` (`aegis_ss2`) e `ss2_tests`, no build `cpp/build_ss`. O hash do `aegis_ss.exe` dos portões 0 e 1 não mudou.
+  - g simbólica: produtos de fatores sobre z e u; expoente real na base `hybrid`, suavizada perto de 0; `tanh`; denominador.
+  - Regra de iterado (P6) nos dois braços; medida principal V_B.
+  - Defeito dos zeros na divergência corrigido.
+- **Desvio de método antes de rodar.** A busca só sobre o latente do modelo denso reproduzia o polinômio (teste sintético: 0,14 contra 0,14).
+  - Foi trocada por busca memética: LM curto por simulação + BIC.
+  - Agora o teste sintético dá 0,0031 contra 0,14.
+- **Defeito de índice:** falha de segmentação num ensaio, corrigida antes do registro.
+- **Testes:** os 5 passam (sensibilidades 5×10⁻¹⁰; equivalência com o portão 1; recuperação de `tanh` e de `z^1.5`).
+- **Pré-registro:** `experiments/ess/ESS2_PREREG.md`.
+  - Configurações do portão 1, sementes 1–30.
+  - Critério: no WH e no SB, SYMB V_B ≤ 1,05 × DENSE, com termos ≤ DENSE.
+- Ensaio de tempo só com linhas de treino: 6 min por semente.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
