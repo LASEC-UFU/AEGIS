@@ -473,3 +473,11 @@ protocol below is run once; every result is reported.
   SB 0.192 mV (A1 0.309; 0.619); CT fails (linear 0.96 V; NL 0.91 vs A1
   0.43). Validation divergence in large configs. Results:
   `experiments/ess/ESS_RESULTS.md`, `ESS_REPORT.md`.
+
+## 2026-12-01 — E-SS portão 2 (simbólico vs denso, validação)
+- 90/90 execuções. Critério ATINGIDO no WH e no SB.
+- Mediana V_B:
+  - WH: SYMB 0,351 vs DENSE 0,867 mV (termos 7 vs 8);
+  - SB: 0,186 vs 0,190 mV (8 vs 12);
+  - CT (exploratório): 0,737 vs 0,541 V.
+- Divergência SYMB (`diverged_at_start`): 6/1/4. Detalhes: `experiments/ess/ESS2_REPORT.md`.

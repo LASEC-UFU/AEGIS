@@ -899,6 +899,25 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
   - Critério: no WH e no SB, SYMB V_B ≤ 1,05 × DENSE, com termos ≤ DENSE.
 - Ensaio de tempo só com linhas de treino: 6 min por semente.
 
+### 2026-12-01 — E-SS portão 2: resultados (busca simbólica em g)
+
+- Execução completa (90/90: CT, SB, WH × 30 sementes), sem interrupções. Análise congelada rodada uma vez → `experiments/ess/ESS2_RESULTS.md`; relatório `ESS2_REPORT.md`.
+- [artigo] **Critério ATINGIDO no WH e no SB.** Mediana V_B:
+  - WH: SYMB 0,351 mV contra DENSE 0,867 mV, com 7 termos contra 8 (23/30 melhores);
+  - SB: 0,186 contra 0,190 mV, com 8 termos contra 12 (26/30 melhores; Wilcoxon descritivo p = 0,0001).
+  - Melhor semente WH: 0,236 mV (validação).
+  - A1 (validação): WH 8,55 mV, SB 0,309 mV.
+- [artigo] As estruturas escolhidas usam a gramática nova:
+  - `tanh` em 23/24 (WH) e 26/29 (SB);
+  - expoente não inteiro em 21/24 e 23/29;
+  - denominador em 14/24 e 16/29.
+- [limitação] Divergência do SYMB em 6/30 (WH), 1/30 (SB) e 4/30 (CT). Todos os candidatos estavam com `diverged_at_start`: a estrutura vem da busca nas 4000 primeiras linhas e extrapola mal no treino inteiro. Contadas como +∞, pelo pré-registro; o Wilcoxon do WH fica em p = 0,105.
+- [limitação] Recuo para o DENSE quando todos os candidatos divergem: ideia posterior aos dados. Não reavalia o portão 2; só entra no A4 se for pré-registrado.
+- [limitação] CT: o SYMB piorou (0,737 contra 0,541 V) e sobreajusta (treino 0,09 V). O CT segue fora do escopo nesta forma.
+- [limitação] Fatores repetidos do mesmo sinal na gramática (por exemplo `z2^1.5*z2^2.5`): limpeza para o A4.
+- Próximo passo: pré-registro do A4 (SYMB com recuo, DENSE e A1; WH e SB lacrados; n = 30). Aguarda o usuário confirmar antes de abrir o lacre, que é de uso único.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
