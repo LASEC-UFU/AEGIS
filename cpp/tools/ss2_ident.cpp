@@ -13,6 +13,8 @@
 //              --top 3 --ga-pop 40 --ga-gens 40] --out r.json
 #include "ss_sym.hpp"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -55,6 +57,161 @@ std::string jscores(const ss::Scores2& s) {
 
 double secs(std::chrono::steady_clock::time_point t) {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
+}
+
+// ── A4 (experiments/a4/A4_PREREG.md): evaluation on a sealed hold-out segment ─────────
+// The model is fixed. Only the initial state x0 is estimated, by Levenberg–Marquardt on
+// the free-run error over the first `warm` hold-out samples (exact sensitivities, x0
+// columns), starting from x0 = 0. RMSE in original units over [from, N).
+struct HoldoutScore {
+    double rmse = NAN, rmse_late = NAN, warm_rmse = NAN;
+    double rmse_clip = NAN, rmse_late_clip = NAN;  // with the latent z clamped to its training range
+    int iters = 0, div_row = -1, div_row_clip = -1;
+    std::vector<std::array<double, 4>> sweep;  // margin, rmse, rmseLate, divRow (clamp margin sweep, descriptive)
+    double ztrain_lo = NAN, ztrain_hi = NAN, zhold_lo = NAN, zhold_hi = NAN;  // channel-wise min/max over all z
+    bool ok = false;
+};
+
+/** Plain simulation (same equations and divergence rules as ss::ssimulate) with an optional
+ *  clamp of the latent signals z_i to [lo_i, hi_i]; returns the first divergent row or -1. */
+int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec& lo, const ss::Vec& hi, ss::Vec& yh,
+         double* zlo, double* zhi) {
+    const int nx = m.nx, nz = m.nz, ns = m.ns();
+    ss::Vec x = m.x0, xn(nx), s(ns), w(nz), v(ss::kNu);
+    yh.assign(n, 0.0);
+    for (int k = 0; k < n; ++k) {
+        v[0] = d.u[k]; v[1] = 1.0;
+        for (int i = 0; i < nz; ++i) {
+            double a = 0;
+            for (int j = 0; j < nx; ++j) a += m.Cz(i, j) * x[j];
+            for (int q = 0; q < ss::kNu; ++q) a += m.Dz(i, q) * v[q];
+            if (zlo) { *zlo = std::min(*zlo, a); *zhi = std::max(*zhi, a); }
+            s[i] = clip ? std::clamp(a, lo[i], hi[i]) : a;
+        }
+        s[nz] = d.u[k];
+        int th = 0;
+        for (int i = 0; i < nz; ++i) {
+            double N = 0, Dn = 1.0;
+            for (const auto& t : m.g[i].t) (t.den ? Dn : N) += m.theta[th++] * ss::term_eval(t, s.data(), ns, nullptr);
+            if (!std::isfinite(N) || !std::isfinite(Dn) || std::abs(Dn) < ss::kMinDen) return k;
+            w[i] = N / Dn;
+        }
+        double yk = 0;
+        for (int j = 0; j < nx; ++j) yk += m.C(0, j) * x[j];
+        for (int q = 0; q < ss::kNu; ++q) yk += m.D(0, q) * v[q];
+        for (int i = 0; i < nz; ++i) yk += m.F(0, i) * w[i];
+        if (!std::isfinite(yk)) return k;
+        yh[k] = yk;
+        for (int i = 0; i < nx; ++i) {
+            double a = 0;
+            for (int j = 0; j < nx; ++j) a += m.A(i, j) * x[j];
+            for (int q = 0; q < ss::kNu; ++q) a += m.B(i, q) * v[q];
+            for (int l = 0; l < nz; ++l) a += m.E(i, l) * w[l];
+            if (!std::isfinite(a) || std::abs(a) > ss::kStateBound) return k;
+            xn[i] = a;
+        }
+        std::swap(x, xn);
+    }
+    return -1;
+}
+
+double g_clip_margin = 0.0;  // --clip-margin
+
+HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, double sy, const ss::Data& dtr, int te) {
+    HoldoutScore r;
+    const int nx = m.nx, n = int(h.u.size());
+    // training range of each latent z_i (model with its trained x0, training rows)
+    ss::Vec lo(m.nz, std::numeric_limits<double>::infinity()), hi(m.nz, -std::numeric_limits<double>::infinity());
+    {
+        ss::Mat St;
+        if (!ss::ssimulate(m, dtr, te, nullptr, 0, 0, nullptr, nullptr, &St)) return r;
+        for (int k = 0; k < te; ++k)
+            for (int i = 0; i < m.nz; ++i) { lo[i] = std::min(lo[i], St(k, i)); hi[i] = std::max(hi[i], St(k, i)); }
+        r.ztrain_lo = *std::min_element(lo.begin(), lo.end());
+        r.ztrain_hi = *std::max_element(hi.begin(), hi.end());
+    }
+    m.x0.assign(nx, 0.0);
+    auto warm_mse = [&](const ss::SModel& mm) { return ss::smse(mm, h, 0, warm); };
+    double cost = warm_mse(m), lambda = 1e-3;
+    for (int it = 0; it < 50 && std::isfinite(cost); ++it) {
+        ss::Mat J;
+        ss::Vec yh;
+        if (!ss::ssimulate(m, h, warm, &yh, 0, warm, nullptr, &J)) break;
+        ss::Mat G(nx, nx);
+        ss::Vec g(nx, 0.0);
+        const int o = m.oX0();
+        for (int k = 0; k < warm; ++k) {
+            const double e = yh[k] - h.y[k];
+            for (int a = 0; a < nx; ++a) {
+                g[a] += J(k, o + a) * e;
+                for (int b = 0; b < nx; ++b) G(a, b) += J(k, o + a) * J(k, o + b);
+            }
+        }
+        bool accepted = false;
+        const ss::Vec x0 = m.x0;
+        while (lambda < 1e12) {
+            ss::Mat H = G;
+            for (int a = 0; a < nx; ++a) H(a, a) += lambda * (G(a, a) + 1e-12);
+            ss::Vec step(nx);
+            for (int a = 0; a < nx; ++a) step[a] = -g[a];
+            if (!ss::chol_solve(H, step)) { lambda *= 4; continue; }
+            for (int a = 0; a < nx; ++a) m.x0[a] = x0[a] + step[a];
+            const double c2 = warm_mse(m);
+            if (std::isfinite(c2) && c2 < cost) {
+                const double rel = (cost - c2) / cost;
+                cost = c2; lambda = std::max(lambda / 3.0, 1e-12); accepted = true; r.iters = it + 1;
+                if (rel < 1e-10) it = 50;
+                break;
+            }
+            m.x0 = x0;
+            lambda *= 4;
+        }
+        if (!accepted) break;
+    }
+    ss::Vec yh;
+    auto rmse = [&](int a, int b) {
+        double q = 0;
+        for (int k = a; k < b; ++k) { const double e = yh[k] - h.y[k]; q += e * e; }
+        return std::sqrt(q / std::max(1, b - a)) * sy;
+    };
+    double zl = std::numeric_limits<double>::infinity(), zh = -zl;
+    r.div_row = esim(m, h, n, false, lo, hi, yh, &zl, &zh);
+    r.zhold_lo = zl; r.zhold_hi = zh;
+    if (r.div_row < 0) { r.warm_rmse = rmse(0, warm); r.rmse = rmse(warm, n); r.rmse_late = rmse(late, n); }
+    // clamp to [lo - c (hi - lo), hi + c (hi - lo)]; c = g_clip_margin for the reported rmseClip
+    auto widen = [&](double c, ss::Vec& l2, ss::Vec& h2) {
+        l2 = lo; h2 = hi;
+        for (int i = 0; i < m.nz; ++i) { const double w = hi[i] - lo[i]; l2[i] -= c * w; h2[i] += c * w; }
+    };
+    for (double c : {0.0, 0.1, 0.25, 0.5, 1.0}) {
+        ss::Vec l2, h2;
+        widen(c, l2, h2);
+        const int dr = esim(m, h, n, true, l2, h2, yh, nullptr, nullptr);
+        r.sweep.push_back({c, dr < 0 ? rmse(warm, n) : NAN, dr < 0 ? rmse(late, n) : NAN, double(dr)});
+    }
+    ss::Vec lo_c, hi_c;
+    widen(g_clip_margin, lo_c, hi_c);
+    r.div_row_clip = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr);
+    if (r.div_row_clip < 0) { r.rmse_clip = rmse(warm, n); r.rmse_late_clip = rmse(late, n); }
+    r.ok = std::isfinite(r.rmse) && std::isfinite(r.rmse_late);
+    return r;
+}
+
+std::string jsweep(const HoldoutScore& s) {
+    std::string o = "[";
+    for (size_t i = 0; i < s.sweep.size(); ++i)
+        o += std::string(i ? "," : "") + "{\"margin\":" + jnum(s.sweep[i][0]) + ",\"rmse\":" + jnum(s.sweep[i][1]) +
+             ",\"rmseLate\":" + jnum(s.sweep[i][2]) + ",\"divRow\":" + std::to_string(int(s.sweep[i][3])) + "}";
+    return o + "]";
+}
+
+std::string jhold(const HoldoutScore& s) {
+    return "{\"rmse\":" + jnum(s.rmse) + ",\"rmseLate\":" + jnum(s.rmse_late) + ",\"warmRmse\":" + jnum(s.warm_rmse) +
+           ",\"rmseClip\":" + jnum(s.rmse_clip) + ",\"rmseLateClip\":" + jnum(s.rmse_late_clip) +
+           ",\"divRow\":" + std::to_string(s.div_row) + ",\"divRowClip\":" + std::to_string(s.div_row_clip) +
+           ",\"clipMargin\":" + jnum(g_clip_margin) + ",\"sweep\":" + jsweep(s) +
+           ",\"zTrain\":[" + jnum(s.ztrain_lo) + "," + jnum(s.ztrain_hi) + "],\"zHoldout\":[" + jnum(s.zhold_lo) + "," +
+           jnum(s.zhold_hi) + "],\"x0Iterations\":" + std::to_string(s.iters) + "}";
 }
 
 }  // namespace
@@ -104,8 +261,10 @@ int main(int argc, char** argv) {
     const ss::Scores2 s_den_last = ss::sscore(tmp, d, te, ve, sy);
     ss::Scores2 s_den;
     const int ck_den = ss::pick_checkpoint(dense, ck, d, te, ve, sy, &s_den);
+    const ss::SModel dense_final = dense;      // the reported DENSE model (chosen checkpoint)
     if (ck_den < 0) dense.unpack(dense_last);  // no admissible checkpoint: keep the last iterate for the traces
     const double t_den = secs(t1);
+    ss::SModel sym_final;
 
     // SYMB arm
     const auto t2 = std::chrono::steady_clock::now();
@@ -135,6 +294,7 @@ int main(int argc, char** argv) {
                       << ",\"status\":\"" << rr.status << "\",\"checkpoint\":" << pick << "}";
             if (pick >= 0 && sc.va < best_va) {
                 best_va = sc.va; s_sym = sc; sym_eq = m.equation(); sym_keys = keys; sym_terms = m.nterms(); sym_choice = c;
+                sym_final = m;
             }
         }
         cand_json << "]";
@@ -142,6 +302,29 @@ int main(int argc, char** argv) {
         cand_json << "[]";
     }
     const double t_sym = secs(t2);
+
+    // A4: fallback to DENSE when no symbolic candidate is admissible (pre-registered), then
+    // evaluation of both final models on the hold-out (normalised with the training statistics).
+    const bool fb_enabled = geti("fallback-dense", 0) != 0;
+    const bool fallback = fb_enabled && sym_choice < 0 && ck_den >= 0;
+    ss::Scores2 s_a4 = s_sym;
+    int a4_terms = sym_terms;
+    std::string a4_eq = sym_eq;
+    if (fallback) { sym_final = dense_final; s_a4 = s_den; a4_terms = dense_final.nterms(); a4_eq = dense_final.equation(); }
+    std::string hold_json;
+    if (a.count("holdout")) {
+        ss::Data h;
+        if (!read_csv(a["holdout"], h.u, h.y)) { std::cerr << "cannot read hold-out\n"; return 2; }
+        for (size_t k = 0; k < h.u.size(); ++k) { h.u[k] = (h.u[k] - mu) / su; h.y[k] = (h.y[k] - my) / sy; }
+        const int warm = geti("warmup", 50), late = geti("late", 1000);
+        g_clip_margin = a.count("clip-margin") ? std::atof(a["clip-margin"].c_str()) : 0.0;
+        const auto t3 = std::chrono::steady_clock::now();
+        const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_final, h, warm, late, sy, d, te) : HoldoutScore{};
+        const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_final, h, warm, late, sy, d, te) : HoldoutScore{};
+        hold_json = ",\"holdout\":{\"file\":" + jstr(a["holdout"]) + ",\"rows\":" + std::to_string(h.u.size()) +
+                    ",\"warmup\":" + std::to_string(warm) + ",\"late\":" + std::to_string(late) + ",\"dense\":" + jhold(hd) +
+                    ",\"symbolic\":" + jhold(hs) + ",\"seconds\":" + jnum(secs(t3)) + "}";
+    }
 
     std::ofstream o(a["out"]);
     o << "{\"schema\":\"aegis.ss2/1\",\"data\":" << jstr(a["data"]) << ",\"trainEnd\":" << te << ",\"valEnd\":" << ve
@@ -153,7 +336,11 @@ int main(int argc, char** argv) {
       << ",\"equation\":" << jstr(dense.equation()) << "}"
       << ",\"symbolic\":{" << jscores(s_sym) << ",\"terms\":" << sym_terms << ",\"choice\":" << sym_choice
       << ",\"keys\":" << jstr(sym_keys) << ",\"equation\":" << jstr(sym_eq) << ",\"gaEvals\":" << ga_evals
-      << ",\"seconds\":" << jnum(t_sym) << ",\"candidates\":" << cand_json.str() << "}}\n";
+      << ",\"seconds\":" << jnum(t_sym) << ",\"candidates\":" << cand_json.str() << "}";
+    if (fb_enabled)
+        o << ",\"symbolicA4\":{" << jscores(s_a4) << ",\"terms\":" << a4_terms << ",\"fallback\":" << (fallback ? "true" : "false")
+          << ",\"equation\":" << jstr(a4_eq) << "}";
+    o << hold_json << "}\n";
     std::cout << "nx=" << nx << " nz=" << nz << " seed=" << seed << " dense vb=" << jnum(s_den.vb) << " symb vb="
               << jnum(s_sym.vb) << " terms " << dense.nterms() << "->" << sym_terms << " (" << t_lin + t_den + t_sym << " s)\n";
     return 0;

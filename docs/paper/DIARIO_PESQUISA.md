@@ -918,6 +918,26 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - Próximo passo: pré-registro do A4 (SYMB com recuo, DENSE e A1; WH e SB lacrados; n = 30). Aguarda o usuário confirmar antes de abrir o lacre, que é de uso único.
 
 
+### 2026-12-01 — A4: desenho, desenvolvimento e pré-registro (antes de abrir o lacre)
+
+- Usuário: "pode fazer o A4". Desenho em `experiments/a4/A4_PREREG.md`:
+  - braços: SYMB com recuo pré-registrado, DENSE e A1 (sementes 1–30; 11–30 novas no A1);
+  - dados: segmentos lacrados do WH e do SB;
+  - critério: SYMB/A1 ≤ 0,90 com Mann–Whitney/Holm < 0,05, e SYMB ≤ 1,05 × DENSE.
+- Binário `aegis_a4`: mesmo `ss2_ident.cpp` com opções desligadas por padrão. Reproduz bit a bit o portão 2 (CT, sementes 1 e 5).
+- O avaliador do A1 reproduz exatamente o teste oficial: 20/20.
+- [artigo] [limitação] **Achado de desenvolvimento** (WH, trecho livre [25200, 65200), 12 sementes):
+  - sem salvaguarda, o NL-LFR denso diverge ou explode em 8/12 num trecho longo novo, porque o z sai da faixa do treino e o polinômio de grau 5 realimenta;
+  - o SYMB que não recuou é estável em 7/8.
+  - A validação de 4000 amostras não revelava isso.
+- Mudança de desenho, antes do lacre:
+  - limitação de z à faixa do treino mais uma margem c, escolhida por regra no desenvolvimento: c = 0 no WH e c = 0,1 no SB;
+  - no SB, c = 0 piorava 0,20 → 0,24 mV;
+  - a medida sem limitação fica como descritiva.
+- [limitação] A margem é por sistema, escolhida em dados de desenvolvimento. O A1 não tem salvaguarda equivalente.
+- Correção minha antes do registro: SYMB × A1 passa a usar Mann–Whitney (amostras independentes), porque as sementes de métodos diferentes não compartilham nada.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

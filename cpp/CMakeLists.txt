@@ -174,6 +174,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   aegis_set_options(ss2_tests)
   aegis_static_runtime(ss2_tests)
   add_test(NAME ss2_tests COMMAND ss2_tests)
+  add_executable(aegis_a4 tools/ss2_ident.cpp)  # A4: same source, hold-out evaluation + fallback (flags off = aegis_ss2)
+  aegis_set_options(aegis_a4)
+  aegis_static_runtime(aegis_a4)
 endif()
 
 # ── WASM target (Emscripten only) ────────────────────────────────

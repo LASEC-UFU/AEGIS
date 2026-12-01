@@ -481,3 +481,9 @@ protocol below is run once; every result is reported.
   - SB: 0,186 vs 0,190 mV (8 vs 12);
   - CT (exploratório): 0,737 vs 0,541 V.
 - Divergência SYMB (`diverged_at_start`): 6/1/4. Detalhes: `experiments/ess/ESS2_REPORT.md`.
+
+## 2026-12-01 — A4 pré-registrado (confirmação no segmento lacrado)
+- Desenvolvimento (WH, trecho livre; SB, test_multisine):
+  - o NL-LFR denso diverge em 8/12 sementes do WH sem salvaguarda;
+  - adotada limitação de z à faixa do treino (c = 0 no WH, 0,1 no SB).
+- Pré-registro, script, análise e preparação congelados antes da extração.
