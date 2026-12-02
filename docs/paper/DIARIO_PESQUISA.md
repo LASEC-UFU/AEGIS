@@ -1075,10 +1075,29 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
 - Relatório: `experiments/a5/A5_REPORT.md`.
 
 
+## 2026-12-02: passo 3, estratégia do artigo centrada no AEGIS-SS [artigo]
+
+- Usuário: "faça o passo 3, estratégia do artigo centrada no AEGIS-SS". Documento: `docs/paper/ESTRATEGIA_ARTIGO_AEGIS_SS.md`. Ele substitui as seções 1–3 e 7 de `IFAC_JSC_PREPARACAO.md`.
+- **Tese:** o gargalo do NARX evolutivo era a representação. Evoluir só a g simbólica dentro de um NL-LFR com base BLA reduz o erro em uma ordem de grandeza no WH e é mais robusto que o NL-LFR denso.
+- **Contribuições sustentadas:** K1 método; K2 ganho sobre o A1 nos lacres 1 e 2; K3 simbólico contra denso; K4 custo (cerca de 6 min contra cerca de 40 min por semente); K5 protocolo pré-registrado.
+- **Pendente:** K6, comparação com a literatura nos testes oficiais.
+- [limitação] **Levantamento do que cada teste oficial já viu:**
+  - o WH `test.csv` e o SB `test_arrow` nunca foram usados por uma execução do AEGIS-SS (só pelo A1);
+  - o SB `test_multisine` foi usado no desenvolvimento do A4 (escolha de c) e só pode ser descritivo;
+  - o CT já foi visto por todos.
+- **Proposta A6, não iniciada, depende do usuário:** S5 congelado nos testes oficiais (mediana de 30 e semente escolhida pela validação), com um braço exploratório opcional de dados completos.
+- **Afirmações vetadas até o A6:**
+  - estado da arte;
+  - interpretabilidade física (só "forma fechada compacta");
+  - generalidade (o CT falha);
+  - ganho medido da estabilidade certificada.
+- **Periódico:** IFAC-JSC (recomendado se o WH oficial ficar acima de cerca de 0,5 mV) ou L-CSS (se ficar ≤ 0,45 mV). Decidir depois do A6.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
-- Estratégia do artigo à luz do A1 (gate atingido no WH e no SB; CT pior).
+- ~~Estratégia do artigo~~: centrada no AEGIS-SS (2026-12-02, `ESTRATEGIA_ARTIGO_AEGIS_SS.md`). Pendentes: A6 (testes oficiais), periódico, destino do material NARX/CAC.
 - CAC: T5 e T6 concluídos (critério não atingido em ambos; T6: sinal de validação da busca discorda da métrica reportada no CT). Dart com acesso aos 45 reguladores feito. T7 (mapa de impacto dos reguladores novos) em execução desde 2026-11-27 14:04, build_cap, 5 processos.
 - A2 candidato: alinhar a validação da busca com a reportada e proteger o
   pós-processamento (problema do CT).

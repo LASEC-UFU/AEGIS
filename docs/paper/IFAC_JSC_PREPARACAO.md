@@ -1,5 +1,7 @@
 # Preparação do artigo — IFAC Journal of Systems and Control (rascunho)
 
+> **2026-12-02:** a estratégia do artigo passou a ser centrada no AEGIS-SS (decisão do usuário). Ver `ESTRATEGIA_ARTIGO_AEGIS_SS.md`, que substitui as seções 1–3 e 7 deste arquivo; as seções 0, 9 e 10 continuam válidas.
+
 Status: **rascunho de trabalho**. Nada aqui é afirmação final; os números do
 Wiener–Hammerstein e do Silverbox serão preenchidos somente após a análise
 única do protocolo congelado (ver `experiments/EXPERIMENT_LOG.md`).
