@@ -166,6 +166,45 @@ inline double spectral_radius(const Mat& A) {
     return std::exp(L / 256.0);
 }
 
+/** A5: certified bound rho(A) < r. Gelfand: rho(A) <= ||A^m||^(1/m) for every m, so a
+ *  Frobenius norm ||(A/r)^(2^t)||_F < 1 for some t <= 20 certifies rho(A) < r (sufficient,
+ *  conservative only for strongly non-normal A). Normalised repeated squaring. */
+inline bool certify_rho(const Mat& A, double r) {
+    const int n = A.r;
+    Mat P = A;
+    for (double& v : P.a) v /= r;
+    double L = 0.0;  // log of the factor removed so far: (A/r)^(2^t) = exp(L) * P
+    for (int t = 0; t <= 20; ++t) {
+        double s = 0;
+        for (double v : P.a) s += v * v;
+        s = std::sqrt(s);
+        if (!std::isfinite(s)) return false;
+        if (s == 0.0) return true;
+        if (L + std::log(s) < 0.0) return true;
+        for (double& v : P.a) v /= s;
+        L += std::log(s);
+        Mat Q(n, n);
+        for (int i = 0; i < n; ++i)
+            for (int k = 0; k < n; ++k) {
+                const double pik = P(i, k);
+                if (pik == 0.0) continue;
+                for (int j = 0; j < n; ++j) Q(i, j) += pik * P(k, j);
+            }
+        P = Q;
+        L *= 2.0;
+    }
+    return false;
+}
+
+/** A5: when > 0, Levenberg–Marquardt accepts a step only if certify_rho(A, g_rho_max).
+ *  0 (default) = off, identical behaviour to the gate-2/A4 binaries. */
+inline double g_rho_max = 0.0;
+inline bool rho_ok(const Mat& A) { return g_rho_max <= 0.0 || certify_rho(A, g_rho_max); }
+/** A5 (second variant, after the development finding that rejecting LM steps stalls the
+ *  WH optimisation): when > 0, a checkpoint is admissible only if certify_rho(A, g_rho_sel).
+ *  The optimisation itself is unconstrained. 0 (default) = off. */
+inline double g_rho_sel = 0.0;
+
 constexpr int kNu = 2;  // inputs v = [u, 1]
 
 struct Model {
@@ -392,7 +431,7 @@ inline LmResult lm_fit(Model& m, const Data& d, int k_from, int k_to, int max_it
             for (int a = 0; a < p; ++a) t2[a] = theta[a] + step[a];
             m.unpack(t2);
             const double c2 = mse(m, d, k_from, k_to);
-            if (std::isfinite(c2) && c2 < cost) {
+            if (std::isfinite(c2) && c2 < cost && rho_ok(m.A)) {
                 const double rel = (cost - c2) / cost;
                 cost = c2;
                 lambda = std::max(lambda / 3.0, 1e-12);

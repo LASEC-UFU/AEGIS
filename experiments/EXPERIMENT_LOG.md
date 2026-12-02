@@ -498,3 +498,14 @@ protocol below is run once; every result is reported.
   - SB: 0,202 vs 0,207 vs 0,307 mV.
 - p Holm 4,8e-13 nos dois.
 - Sem limitação de z, o WH diverge (DENSE 15/30, SYMB 7/30). Detalhes: `experiments/a4/A4_REPORT.md`.
+
+## 2026-12-02: A5, estabilidade certificada de A e limitação de u (pré-registro)
+
+- Código: `aegis_a5`, com `--rho-select`, `--u-clip` e resgate. Com as opções desligadas, é idêntico bit a bit ao `aegis_a4`.
+- Lacre 2: SB `Schroeder80mV.csv`, commit 172b566. O WH não tem lacre.
+- Desenvolvimento nos segmentos do A4, já abertos, em 4 variantes:
+  - a 1 falhou (rejeitar passos do LM trava o WH);
+  - a 2 deixou o WH sem modelo nas sementes 4 e 21;
+  - a 3 deixou a semente 18 sem modelo;
+  - a 4 (registrada) dá no WH mediana 0,584 contra 0,612 mV do A4, sem falha. No SB, é idêntica ao A4.
+- Pré-registro: `experiments/a5/A5_PREREG.md`.

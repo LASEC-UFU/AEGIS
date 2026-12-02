@@ -979,6 +979,87 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
   - estratégia do artigo centrada no AEGIS-SS.
 
 
+## 2026-12-02: A5, passo 1 (estabilidade garantida de A e limitação de u)
+
+Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação de u" (A4_REPORT.md §4, item 1).
+
+- **Implementação** (`cpp/tools/ss_core.hpp`, `ss_sym.hpp`, `ss2_ident.cpp`; alvo novo `aegis_a5` em `cpp/build_ss`; `aegis_ss2` e `aegis_a4` não recompilados, hashes conferidos):
+  - `certify_rho(A, r)`: certificado de ρ(A) < r pela cota de Gelfand ‖(A/r)^(2^t)‖_F < 1 para algum t ≤ 20, por quadrados normalizados. É suficiente; para A muito não normal, é conservador.
+  - Com `--rho-max r`, os dois LMs (linear e NL-LFR, inclusive a busca memética) só aceitam um passo se A for certificado. O A inicial do Ho–Kalman é encolhido (×0,995) até ser certificado. Assim todo modelo final tem ρ(A) < r.
+  - Com `--u-clip 1`, o u que entra em g também é limitado à faixa do treino ± a mesma margem de z. Só na avaliação, como a limitação de z do A4. No treino, a limitação é a identidade.
+  - O JSON passa a guardar os parâmetros dos modelos finais e ρ(A) (A4_REPORT §3.2: faltavam para diagnosticar).
+  - Opções desligadas: o `aegis_a5` reproduz o `aegis_a4` bit a bit (CT, sementes 1 e 5).
+  - Garantia [artigo]: com ρ(A) < 1 e w limitado, o estado é limitado. w fica limitado quando z e u estão limitados e o denominador não degenera (|1 + D| ≥ 0,1 continua sendo regra de divergência). Ou seja, a simulação não diverge por realimentação.
+- **Lacre 2** (`experiments/sealed/HOLDOUT_SEAL.md`, commit 172b566, antes de qualquer ensaio):
+  - SB: o registro `Schroeder80mV.csv` do pacote do Silverbox, nunca usado (131 072 amostras). Antes do lacre, foi lido só o perfil de amplitude da entrada; há extrapolação leve (picos ±0,11 contra ±0,09).
+  - WH: não sobra dado. Os trechos não usados do registro estão em repouso (perfil só de u). [limitação] O WH só terá desenvolvimento e avaliação descritiva.
+- **Desenvolvimento** (`experiments/a5/dev_a5.sh`): `aegis_a5 --rho-max 0.999 --u-clip 1` nas 30 sementes dos segmentos do A4, já abertos (WH e SB), com a configuração do A4. ρmax = 0,999 é a mesma constante que a inicialização linear já usava; não foi ajustada.
+
+
+### A5, desenvolvimento, variante 1 (`--rho-max`, rejeição de passos do LM): falhou no WH [limitação]
+
+- **Resultado nos segmentos do A4** (30 sementes, já abertos; `experiments/results_a5/dev_v1_rhomax`):
+  - **WH: piora forte.**
+    - O V_B do SYMB foi de 0,24 a 2,5 mV no A4 para 0,7 a 47 mV.
+    - O DENSE fica com V_B ≈ 47 mV em todas as sementes. No segmento, o DENSE dá 41,9 mV em todas, e o SYMB tem mediana em torno de 15 mV.
+    - O LM linear "converge" (222 iterações) num modelo ruim.
+  - **SB: ρ ≈ 0,97, a restrição nunca ativa.** As diferenças vêm só da limitação de u.
+    - A semente 3 continua em 0,845 mV: a limitação de u **não** corrige esse caso, porque o u do segmento do A4 está na faixa do treino.
+- **Diagnóstico** (WH sementes 1 e 18 sem restrição, `aegis_a5` com as opções desligadas):
+  - semente 1: modelo final estável (ρ ≈ 0,913);
+  - semente 18: modelo final **instável** (ρ estimado 1,025; o DENSE 1,010). Confirma a hipótese do A4_REPORT §3.2.
+  - O caminho da otimização no WH passa por iterados com ρ(A) > 0,999. Rejeitar esses passos trava o LM num mínimo ruim.
+- **Mudança de desenho (antes de qualquer pré-registro):**
+  - variante 2, `--rho-select 0.999`: a otimização fica livre, e a estabilidade certificada vira **condição de admissibilidade** na regra do iterado (como a não divergência), para o DENSE e para cada candidato simbólico;
+  - o binário da variante 1 foi guardado (`aegis_a5_v1.exe`, 326bbd0a…). O código atual reproduz a variante 1 com `--rho-max`;
+  - com as opções desligadas, o código continua idêntico bit a bit ao A4 (CT, sementes 1 e 5).
+
+
+### A5, desenvolvimento, variante 2 (`--rho-select`, estabilidade também na base da busca): troca um caso ruim por dois [limitação]
+
+- **Resultado no segmento do A4, WH:**
+  - a semente 18 passou de divergente (A4) para **0,59 mV**;
+  - a 22 foi de 5,0 para 0,48 mV, a 29 de 0,89 para 0,58 e a 5 de 0,71 para 0,46;
+  - a 17 piorou (1,12 → 1,45 mV). As demais ficaram iguais ou quase iguais.
+- **Novo defeito:** as sementes 4 e 21 ficaram **sem modelo**.
+  - O DENSE não tem nenhum iterado certificado: inclusive o iterado 0, que é o modelo linear, comum a todas as sementes, não é certificado a 0,999.
+  - A busca simbólica partiu então do último iterado, que diverge, e todos os candidatos dão `diverged_at_start`.
+  - No A4, essas sementes davam 0,59 e 0,90 mV.
+- **SB:** igual ao A4 em 29/30 sementes (ρ ≈ 0,97). A semente 22 recuou para o DENSE (0,207 mV, igual à do A4). A semente 3 continua em 0,845 mV.
+- **Diagnóstico** (sementes 4 e 21 sem restrição): o DENSE final é instável (ρ estimado 1,009 e 1,012), mas o **SYMB final é estável** (0,914 e 0,923). A estabilidade só precisa decidir os modelos finais.
+- **Mudança para a variante 3** (padrão com `--rho-select`; `--rho-base 1` reproduz a variante 2; binário guardado em `aegis_a5_v2.exe`, b960d49f…):
+  - a base da busca simbólica é o iterado DENSE do A4 (sem a condição);
+  - a condição de estabilidade vale para os iterados dos candidatos simbólicos e para o DENSE reportado e de recuo;
+  - com as opções desligadas, continua idêntico bit a bit ao A4 (CT, sementes 1 e 5).
+
+
+### A5, desenvolvimento, variantes 3 e 4, e pré-registro
+
+- **Variante 3** (estabilidade só nos modelos finais; base da busca = A4):
+  - WH igual ao A4 em 27/30 sementes;
+  - a 29 melhora (0,89 → 0,58 mV) e a 22 um pouco (5,00 → 4,91);
+  - a **18 fica sem modelo**: todos os candidatos a partir da base do A4 são instáveis, e o DENSE também;
+  - SB idêntico ao A4 nas 30 sementes.
+- **Variante 4** = 3 + resgate. Se não sobrar modelo final estável, a busca simbólica é refeita uma vez a partir do último iterado DENSE.
+  - Só a semente 18 do WH foi resgatada: 0,590 mV, ρ ≈ 0,916.
+  - Na semente 4, a variante 4 é idêntica à 3. Com as opções desligadas, continua idêntica bit a bit ao A4 (CT 1 e 5).
+  - WH no segmento do A4: mediana 0,584 contra 0,612 mV; nenhuma falha (A4: 1 divergência); casos ruins (> 2× a mediana) 5 contra 6.
+  - Binários guardados: `aegis_a5_v1/v2/v3.exe`. Variante 4: `aegis_a5.exe` e5559095….
+- **[limitação]**
+  - No WH, as variantes foram escolhidas no próprio segmento do A4, e o resgate foi desenhado depois de ver a semente 18. O ganho no WH é de desenvolvimento.
+  - No SB, a restrição não ativa (ρ ≈ 0,97). A semente 3 (0,85 mV) **não** é corrigida pelo passo 1: não vem de u fora da faixa nem de instabilidade.
+- **Pré-registro** `experiments/a5/A5_PREREG.md`. A confirmação é no lacre 2 (SB Schroeder), com três braços:
+  - **S5:** a variante 4;
+  - **S4:** o A4 congelado;
+  - **A1:** os 30 modelos do SB.
+  - Critério da mudança, todos exigidos:
+    - **C1:** S5 sem divergência;
+    - **C2:** mediana do S5 ≤ 1,05 × a do S4;
+    - **C3:** casos ruins do S5 ≤ os do S4.
+  - Replicação contra o A1, separada: razão ≤ 0,90 e Mann–Whitney p < 0,05.
+  - Análise (`a5_analysis.dart`) testada a seco só com dados de desenvolvimento.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

@@ -177,6 +177,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   add_executable(aegis_a4 tools/ss2_ident.cpp)  # A4: same source, hold-out evaluation + fallback (flags off = aegis_ss2)
   aegis_set_options(aegis_a4)
   aegis_static_runtime(aegis_a4)
+  add_executable(aegis_a5 tools/ss2_ident.cpp)  # A5: same source, + --rho-max (certified stable A) and --u-clip (flags off = aegis_a4)
+  aegis_set_options(aegis_a5)
+  aegis_static_runtime(aegis_a5)
 endif()
 
 # ── WASM target (Emscripten only) ────────────────────────────────

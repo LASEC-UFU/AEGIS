@@ -88,7 +88,7 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
             if (zlo) { *zlo = std::min(*zlo, a); *zhi = std::max(*zhi, a); }
             s[i] = clip ? std::clamp(a, lo[i], hi[i]) : a;
         }
-        s[nz] = d.u[k];
+        s[nz] = (clip && int(lo.size()) > nz) ? std::clamp(d.u[k], lo[nz], hi[nz]) : d.u[k];  // A5 --u-clip
         int th = 0;
         for (int i = 0; i < nz; ++i) {
             double N = 0, Dn = 1.0;
@@ -116,6 +116,7 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
 }
 
 double g_clip_margin = 0.0;  // --clip-margin
+bool g_u_clip = false;        // A5 --u-clip: u inside g also clamped (training range, same margin)
 
 HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, double sy, const ss::Data& dtr, int te) {
     HoldoutScore r;
@@ -129,6 +130,11 @@ HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, 
             for (int i = 0; i < m.nz; ++i) { lo[i] = std::min(lo[i], St(k, i)); hi[i] = std::max(hi[i], St(k, i)); }
         r.ztrain_lo = *std::min_element(lo.begin(), lo.end());
         r.ztrain_hi = *std::max_element(hi.begin(), hi.end());
+        if (g_u_clip) {
+            double ul = std::numeric_limits<double>::infinity(), uh = -ul;
+            for (int k = 0; k < te; ++k) { ul = std::min(ul, dtr.u[k]); uh = std::max(uh, dtr.u[k]); }
+            lo.push_back(ul); hi.push_back(uh);
+        }
     }
     m.x0.assign(nx, 0.0);
     auto warm_mse = [&](const ss::SModel& mm) { return ss::smse(mm, h, 0, warm); };
@@ -181,7 +187,7 @@ HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, 
     // clamp to [lo - c (hi - lo), hi + c (hi - lo)]; c = g_clip_margin for the reported rmseClip
     auto widen = [&](double c, ss::Vec& l2, ss::Vec& h2) {
         l2 = lo; h2 = hi;
-        for (int i = 0; i < m.nz; ++i) { const double w = hi[i] - lo[i]; l2[i] -= c * w; h2[i] += c * w; }
+        for (int i = 0; i < int(lo.size()); ++i) { const double w = hi[i] - lo[i]; l2[i] -= c * w; h2[i] += c * w; }
     };
     for (double c : {0.0, 0.1, 0.25, 0.5, 1.0}) {
         ss::Vec l2, h2;
@@ -246,7 +252,14 @@ int main(int argc, char** argv) {
 
     // Linear backbone (identical to gate 1)
     const auto t0 = std::chrono::steady_clock::now();
+    // A5 (experiments/a5/A5_PREREG.md): certified stability of A in every LM stage, u clamp in g.
+    ss::g_rho_max = a.count("rho-max") ? std::atof(a["rho-max"].c_str()) : 0.0;
+    ss::g_rho_sel = a.count("rho-select") ? std::atof(a["rho-select"].c_str()) : 0.0;
+    g_u_clip = geti("u-clip", 0) != 0;
     ss::Model lin = ss::init_linear(d, te, nx, n_arx, std::max(hank, nx + 1));
+    int init_scalings = 0;
+    if (ss::g_rho_max > 0)
+        while (!ss::certify_rho(lin.A, ss::g_rho_max) && init_scalings < 400) { for (double& v : lin.A.a) v *= 0.995; ++init_scalings; }
     const ss::LmResult r_lin = ss::lm_fit(lin, d, 0, te, it_lin);
     const double t_lin = secs(t0);
 
@@ -263,16 +276,27 @@ int main(int argc, char** argv) {
     const int ck_den = ss::pick_checkpoint(dense, ck, d, te, ve, sy, &s_den);
     const ss::SModel dense_final = dense;      // the reported DENSE model (chosen checkpoint)
     if (ck_den < 0) dense.unpack(dense_last);  // no admissible checkpoint: keep the last iterate for the traces
+    // A5 variant 3 (default with --rho-select): the base of the symbolic search is the dense
+    // checkpoint chosen WITHOUT the stability condition (exactly the A4 base); stability only
+    // decides the final models. --rho-base 1 reproduces variant 2 (stability also for the base).
+    if (ss::g_rho_sel > 0.0 && geti("rho-base", 0) == 0) {
+        const double rs = ss::g_rho_sel;
+        ss::g_rho_sel = 0.0;
+        if (ss::pick_checkpoint(dense, ck, d, te, ve, sy, nullptr) < 0) dense.unpack(dense_last);
+        ss::g_rho_sel = rs;
+    }
     const double t_den = secs(t1);
     ss::SModel sym_final;
 
     // SYMB arm
     const auto t2 = std::chrono::steady_clock::now();
-    ss::Mat S, W;
     std::ostringstream cand_json;
     ss::Scores2 s_sym;
     std::string sym_eq, sym_keys;
     int sym_terms = -1, sym_choice = -1, ga_evals = 0;
+    auto symbolic_search = [&](const ss::SModel& dense) {
+    ss::Mat S, W;
+    cand_json.str("");
     if (ss::ssimulate(dense, d, te, nullptr, 0, 0, nullptr, nullptr, &S, &W)) {
         const int n_sub = std::min(te, n_sub_req);
         const std::vector<ss::Cand> tops =
@@ -300,6 +324,18 @@ int main(int argc, char** argv) {
         cand_json << "]";
     } else {
         cand_json << "[]";
+    }
+    };
+    symbolic_search(dense);
+    // A5 variant 4 (default with --rho-select): rescue. When neither a symbolic candidate nor a
+    // dense checkpoint is admissible (stable), the symbolic search is repeated once from the last
+    // dense iterate (the variant-2 base). --rho-rescue 0 reproduces variant 3.
+    bool rescued = false;
+    if (ss::g_rho_sel > 0.0 && geti("rho-base", 0) == 0 && geti("rho-rescue", 1) != 0 && sym_choice < 0 && ck_den < 0) {
+        ss::SModel base = dense;
+        base.unpack(dense_last);
+        symbolic_search(base);  // ga_evals accumulates both searches
+        rescued = true;
     }
     const double t_sym = secs(t2);
 
@@ -340,6 +376,19 @@ int main(int argc, char** argv) {
     if (fb_enabled)
         o << ",\"symbolicA4\":{" << jscores(s_a4) << ",\"terms\":" << a4_terms << ",\"fallback\":" << (fallback ? "true" : "false")
           << ",\"equation\":" << jstr(a4_eq) << "}";
+    // A5: final models (parameters in canonical order, A spectral radius) for later diagnosis.
+    auto jmodel = [&](const ss::SModel& m) {
+        if (m.nx <= 0) return std::string("null");
+        const ss::Vec th = m.pack();
+        std::string t = "[", keys;
+        for (size_t i = 0; i < th.size(); ++i) t += (i ? "," : "") + jnum(th[i]);
+        for (int i = 0; i < m.nz; ++i) keys += (i ? " | " : "") + ss::chan_key(m.g[i], m.nz);
+        return "{\"rhoEst\":" + jnum(ss::spectral_radius(m.A)) + ",\"certified0999\":" +
+               (ss::certify_rho(m.A, 0.999) ? "true" : "false") + ",\"keys\":" + jstr(keys) + ",\"params\":" + t + "]}";
+    };
+    o << ",\"a5\":{\"rhoMax\":" << jnum(ss::g_rho_max) << ",\"rhoSelect\":" << jnum(ss::g_rho_sel) << ",\"uClip\":" << (g_u_clip ? "true" : "false")
+      << ",\"rescued\":" << (rescued ? "true" : "false") << ",\"initScalings\":" << init_scalings << ",\"dense\":" << (ck_den >= 0 ? jmodel(dense_final) : "null")
+      << ",\"final\":" << ((sym_choice >= 0 || fallback) ? jmodel(sym_final) : "null") << "}";
     o << hold_json << "}\n";
     std::cout << "nx=" << nx << " nz=" << nz << " seed=" << seed << " dense vb=" << jnum(s_den.vb) << " symb vb="
               << jnum(s_sym.vb) << " terms " << dense.nterms() << "->" << sym_terms << " (" << t_lin + t_den + t_sym << " s)\n";

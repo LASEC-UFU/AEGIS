@@ -365,7 +365,7 @@ inline LmResult slm_fit(SModel& m, const Data& d, int k_from, int k_to, int max_
             for (int a = 0; a < p; ++a) t2[a] = theta[a] + step[a];
             m.unpack(t2);
             const double c2 = smse(m, d, k_from, k_to);
-            if (std::isfinite(c2) && c2 < cost) {
+            if (std::isfinite(c2) && c2 < cost && rho_ok(m.A)) {
                 const double rel = (cost - c2) / cost;
                 cost = c2;
                 lambda = std::max(lambda / 3.0, 1e-12);
@@ -413,7 +413,7 @@ inline int pick_checkpoint(SModel& m, const std::vector<Vec>& ck, const Data& d,
     for (size_t i = 0; i < ck.size(); ++i) {
         m.unpack(ck[i]);
         const Scores2 s = sscore(m, d, te, ve, sy);
-        if (s.ok && s.va < bva) { bva = s.va; best = int(i); if (best_scores) *best_scores = s; }
+        if (s.ok && s.va < bva && (g_rho_sel <= 0.0 || certify_rho(m.A, g_rho_sel))) { bva = s.va; best = int(i); if (best_scores) *best_scores = s; }
     }
     if (best >= 0) m.unpack(ck[best]);
     return best;
