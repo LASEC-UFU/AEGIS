@@ -951,6 +951,34 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - Retomada: `experiments/a4/resume_a1.sh` roda só as sementes 20–30, com os mesmos argumentos. Depois, o `run_a4.sh` roda de novo, sem mudança, para o passo 4 (avaliação do A1); ele acrescenta uma segunda linha ao manifesto.
 
 
+### 2026-12-02 — A4: resultados (confirmação no segmento lacrado)
+
+- Execução completa:
+  - AEGIS-SS 30/30 por sistema;
+  - A1 com sementes 1–30 (11–30 novas; retomada após o reinício);
+  - manifesto enviado antes da análise (adf87f6);
+  - análise congelada rodada uma vez → `experiments/a4/A4_RESULTS.md`; relatório em `A4_REPORT.md`.
+- [artigo] **CONFIRMADO no WH e no SB.** Medianas no segmento lacrado (n = 30 por braço):
+
+  | | SYMB | DENSE | A1 | SYMB/A1 | p Holm |
+  |---|---|---|---|---|---|
+  | WH | 0,612 mV | 1,341 mV | 9,807 mV | 0,062 | 4,8×10⁻¹³ |
+  | SB | 0,202 mV | 0,207 mV | 0,307 mV | 0,660 | 4,8×10⁻¹³ |
+
+  - A medida a partir da amostra 1000 é igual.
+  - SYMB contra DENSE: WH 20/4 sementes melhores/piores; SB 27/2.
+  - Portão 2 reproduzido bit a bit: 60/60.
+- [limitação] Sem a limitação de z, o DENSE diverge em 15/30 e o SYMB em 7/30 no WH: o ganho no WH depende da salvaguarda fixada no desenvolvimento.
+- [limitação] Casos ruins do SYMB:
+  - WH semente 18 diverge mesmo com a limitação; hipótese: parte linear instável;
+  - SB semente 3 dá 0,85 mV, com `u^7` sem limitação.
+- [limitação] O segmento é do mesmo experimento físico; os números não são comparáveis aos de teste da literatura. O CT continua sem confirmação.
+- Próximos passos sugeridos (usuário decide):
+  - estabilidade garantida de A e limitação de u, que exigem um novo lacre;
+  - CT com outra base e um benchmark novo (licença);
+  - estratégia do artigo centrada no AEGIS-SS.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

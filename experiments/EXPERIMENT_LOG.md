@@ -491,3 +491,10 @@ protocol below is run once; every result is reported.
 ## 2026-12-01 — A4 interrompido (reinício)
 - AEGIS-SS completo; A1 com sementes 11–19 completas.
 - Retomada só das sementes 20–30 via `experiments/a4/resume_a1.sh`; depois, `run_a4.sh` sem mudança para a avaliação.
+
+## 2026-12-02 — A4 resultados: CONFIRMADO (WH e SB)
+- Medianas no lacrado:
+  - WH: SYMB 0,612 vs DENSE 1,341 vs A1 9,807 mV;
+  - SB: 0,202 vs 0,207 vs 0,307 mV.
+- p Holm 4,8e-13 nos dois.
+- Sem limitação de z, o WH diverge (DENSE 15/30, SYMB 7/30). Detalhes: `experiments/a4/A4_REPORT.md`.
