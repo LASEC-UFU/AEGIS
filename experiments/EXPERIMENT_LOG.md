@@ -509,3 +509,10 @@ protocol below is run once; every result is reported.
   - a 3 deixou a semente 18 sem modelo;
   - a 4 (registrada) dá no WH mediana 0,584 contra 0,612 mV do A4, sem falha. No SB, é idêntica ao A4.
 - Pré-registro: `experiments/a5/A5_PREREG.md`.
+
+## 2026-12-02: A5, resultados
+
+- Mudança CONFIRMADA (C1–C3), mas sem efeito no SB: S5 ≈ S4, com diferenças abaixo de 0,01%.
+- Replicação contra o A1 num registro novo: REPLICADA. SYMB 0,282 contra A1 0,443 mV (DENSE 0,371), p = 3,2e-15.
+- A limitação de z custa 5% no Schroeder, mas evita 1 divergência.
+- Detalhes: `experiments/a5/A5_REPORT.md`.

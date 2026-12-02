@@ -1060,6 +1060,21 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
   - Análise (`a5_analysis.dart`) testada a seco só com dados de desenvolvimento.
 
 
+### A5, resultados (lacre 2, SB Schroeder80mV): mudança CONFIRMADA (sem efeito no SB), replicação contra o A1 REPLICADA
+
+- Execução sem desvio. Manifesto 15199a0. Análise rodada uma vez (`experiments/a5/A5_RESULTS.md`).
+- **Medianas no lacre 2** (n = 30): S5 0,282 mV; S4 (A4) 0,282; DENSE 0,371; A1 0,443.
+  - S5/A1 = 0,635, Mann–Whitney p = 3,2×10⁻¹⁵. [artigo] Segundo trecho nunca visto em que o AEGIS-SS supera o A1 e o denso no SB.
+  - Pior caso: SYMB 0,41 mV; DENSE 3,3 mV; A1 1,32 mV.
+- **C1–C3 atingidos, mas o S5 é praticamente igual ao S4:**
+  - ρ(A) entre 0,966 e 0,970, a restrição nunca ativa e não houve resgate;
+  - a limitação de u muda o erro em menos de 0,01%.
+  - [limitação] O passo 1 só tem evidência no WH, que é de desenvolvimento.
+- **A semente 3**, pior caso do SB no A4, dá 0,249 mV no Schroeder.
+- **[limitação] A limitação de z custa 5% no Schroeder:** mediana 0,2685 sem limitação contra 0,2815 mV com c = 0,1. Mas, sem limitação, 1 semente (17) diverge. O compromisso sob extrapolação de amplitude continua em aberto.
+- Relatório: `experiments/a5/A5_REPORT.md`.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
