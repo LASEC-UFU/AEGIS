@@ -29,3 +29,17 @@ O CT não tem dado extra. Para confirmar no CT, é preciso um benchmark novo
    manifesto da confirmação.
 4. Limite: é o mesmo experimento físico do treino. Serve para comparação
    interna, não contra números de teste da literatura.
+
+## Lacre 2 (2026-12-02), para o A5
+
+O lacre acima foi usado no A4 (`experiments/a4/A4_REPORT.md`) e não serve
+mais para confirmação.
+
+| Sistema | Arquivo bruto | Segmento lacrado | Amostras | Situação até o lacre |
+|---|---|---|---|---|
+| SB | `SilverboxFiles.zip` → `Schroeder80mV.csv` (SHA-256 do zip em `docs/BENCHMARKS.md`) | registro inteiro (V1 entrada, V2 saída, sem pré-processamento, como o `SNLS80mV`) | 131 072 | Nenhum script, resultado ou análise o referencia (busca no repositório em 2026-12-02). Antes do lacre, lido **só o perfil de amplitude da entrada V1** (blocos de 4096): multisseno de valor eficaz 0,027 a 0,028 e picos até ±0,11, contra 0,023 e ±0,09 no `est.csv`. Ou seja, há extrapolação leve de amplitude. A saída V2 não foi lida. |
+| WH | — | nenhum | — | Os trechos nunca usados do registro ([0, 5200) e [184000, 188000)) têm entrada em repouso (perfil só de u, `a5_prepare.dart profile`). O WH não tem mais dado lacrado. |
+
+Regras: as mesmas 1 a 4 acima. O registro Schroeder é uma medição separada
+do mesmo sistema, com os mesmos ajustes de medição (README do pacote). Ainda
+assim é o mesmo sistema físico e não é um teste da literatura.
