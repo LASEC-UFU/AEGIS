@@ -516,3 +516,7 @@ protocol below is run once; every result is reported.
 - Replicação contra o A1 num registro novo: REPLICADA. SYMB 0,282 contra A1 0,443 mV (DENSE 0,371), p = 3,2e-15.
 - A limitação de z custa 5% no Schroeder, mas evita 1 divergência.
 - Detalhes: `experiments/a5/A5_REPORT.md`.
+
+## 2026-12-02 — A6 pre-registered
+
+Frozen S5 (aegis_a5) on the official tests (WH test.csv, SB test_arrow: confirmatory; SB test_multisine, CT: descriptive), with a full-estimation-data arm; A1 re-evaluated. experiments/a6/A6_PREREG.md, run_a6.sh, tool/experiments/a6_analysis.dart.

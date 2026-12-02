@@ -1094,6 +1094,29 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
 - **Periódico:** IFAC-JSC (recomendado se o WH oficial ficar acima de cerca de 0,5 mV) ou L-CSS (se ficar ≤ 0,45 mV). Decidir depois do A6.
 
 
+### 2026-12-02 — A6: pré-registro (testes oficiais, com braço de dados completos) [artigo]
+
+- Usuário: "pode fazer o A6 com o braço de dados completos".
+- Desenho em `experiments/a6/A6_PREREG.md`:
+  - S5 congelado (`aegis_a5.exe` e5559095…, as mesmas opções do A5), sementes 1–30;
+  - braços confirmatórios: WH `test.csv` e SB `test_arrow`, que nenhuma execução do AEGIS-SS tinha visto;
+  - descritivos: SB `test_multisine` (usado no desenvolvimento do A4) e CT;
+  - A1 reavaliado nos três testes, sem reajuste.
+- **Braço de dados completos:**
+  - WH `est_full.csv` (100 mil, 80/20);
+  - SB `est.csv` + `holdout_a4.csv` = multisine [40650, 105712) (65 062, 80/20), gerado pelo `run_a6.sh` com conferência de linhas.
+  - Só muda o tamanho dos dados.
+- **Critério:**
+  - P1: WH std/A1 ≤ 0,50;
+  - P2: SB arrow std/A1 ≤ 0,90;
+  - os dois com Mann–Whitney exato e Holm sobre 2 testes, p < 0,05.
+  - Os braços full, o multisine, o CT e a literatura são descritivos.
+  - A tabela de literatura foi fixada no pré-registro.
+- **Modelo único:** a semente com o menor erro de validação, com o seu erro de teste.
+- **Ensaio a seco da análise:** só com dados já abertos (`results_a5/dev`, A1 no segmento do A4). Funciona, e a reprodução do V_B dá 30/30 nos mocks.
+- [limitação] O WH `test.csv` já tinha sido aberto pelo projeto (A1). A mudança para espaço de estados foi decidida conhecendo o erro do NARX nesse teste, mas nada do AEGIS-SS foi ajustado nele.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

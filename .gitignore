@@ -80,3 +80,5 @@ experiments/results_a4/
 experiments/results_cac/
 .wt/
 experiments/results_a5/
+experiments/results_a6/
+experiments/data/processed/silverbox/est_full.csv
