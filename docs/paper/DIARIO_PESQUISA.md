@@ -938,6 +938,19 @@ Registro técnico detalhado (em inglês): `experiments/EXPERIMENT_LOG.md`.
 - Correção minha antes do registro: SYMB × A1 passa a usar Mann–Whitney (amostras independentes), porque as sementes de métodos diferentes não compartilham nada.
 
 
+### 2026-12-01 — A4: interrupção por reinício da máquina (desvio registrado)
+
+- O computador reiniciou durante o passo 3 do `run_a4.sh` (A1, sementes 11–30).
+- Estado conferido em 2026-12-01 22:00:
+  - extração feita, com as conferências de alinhamento aprovadas;
+  - manifesto com 1 linha;
+  - AEGIS-SS completo: SB 30/30 (18:16) e WH 30/30 (19:01);
+  - A1: sementes 11–19 completas nos dois sistemas, 20–30 ausentes;
+  - nenhum arquivo truncado.
+- Nenhuma métrica do segmento lacrado foi lida.
+- Retomada: `experiments/a4/resume_a1.sh` roda só as sementes 20–30, com os mesmos argumentos. Depois, o `run_a4.sh` roda de novo, sem mudança, para o passo 4 (avaliação do A1); ele acrescenta uma segunda linha ao manifesto.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

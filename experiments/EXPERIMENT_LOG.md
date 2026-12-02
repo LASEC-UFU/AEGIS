@@ -487,3 +487,7 @@ protocol below is run once; every result is reported.
   - o NL-LFR denso diverge em 8/12 sementes do WH sem salvaguarda;
   - adotada limitação de z à faixa do treino (c = 0 no WH, 0,1 no SB).
 - Pré-registro, script, análise e preparação congelados antes da extração.
+
+## 2026-12-01 — A4 interrompido (reinício)
+- AEGIS-SS completo; A1 com sementes 11–19 completas.
+- Retomada só das sementes 20–30 via `experiments/a4/resume_a1.sh`; depois, `run_a4.sh` sem mudança para a avaliação.
