@@ -68,6 +68,9 @@ struct HoldoutScore {
     double rmse_clip = NAN, rmse_late_clip = NAN;  // with the latent z clamped to its training range
     int iters = 0, div_row = -1, div_row_clip = -1;
     std::vector<std::array<double, 4>> sweep;  // margin, rmse, rmseLate, divRow (clamp margin sweep, descriptive)
+    std::vector<std::array<double, 4>> sweep_lin;  // A7: same sweep with linear extension instead of the clamp
+    double rmse_lin = NAN, rmse_late_lin = NAN;    // A7: linear extension at the registered margin
+    int div_row_lin = -1;
     double ztrain_lo = NAN, ztrain_hi = NAN, zhold_lo = NAN, zhold_hi = NAN;  // channel-wise min/max over all z
     bool ok = false;
 };
@@ -75,9 +78,9 @@ struct HoldoutScore {
 /** Plain simulation (same equations and divergence rules as ss::ssimulate) with an optional
  *  clamp of the latent signals z_i to [lo_i, hi_i]; returns the first divergent row or -1. */
 int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec& lo, const ss::Vec& hi, ss::Vec& yh,
-         double* zlo, double* zhi) {
+         double* zlo, double* zhi, bool lin_ext = false) {
     const int nx = m.nx, nz = m.nz, ns = m.ns();
-    ss::Vec x = m.x0, xn(nx), s(ns), w(nz), v(ss::kNu);
+    ss::Vec x = m.x0, xn(nx), s(ns), w(nz), v(ss::kNu), ds(ns, 0.0), gt(ns), gN(ns), gD(ns);
     yh.assign(n, 0.0);
     for (int k = 0; k < n; ++k) {
         v[0] = d.u[k]; v[1] = 1.0;
@@ -87,11 +90,31 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
             for (int q = 0; q < ss::kNu; ++q) a += m.Dz(i, q) * v[q];
             if (zlo) { *zlo = std::min(*zlo, a); *zhi = std::max(*zhi, a); }
             s[i] = clip ? std::clamp(a, lo[i], hi[i]) : a;
+            ds[i] = a - s[i];
         }
         s[nz] = (clip && int(lo.size()) > nz) ? std::clamp(d.u[k], lo[nz], hi[nz]) : d.u[k];  // A5 --u-clip
+        ds[nz] = d.u[k] - s[nz];
         int th = 0;
         for (int i = 0; i < nz; ++i) {
             double N = 0, Dn = 1.0;
+            if (clip && lin_ext) {
+                // A7 --extrap lin: outside [lo, hi], g continues along its tangent at the boundary,
+                // w = g(s_c) + grad g(s_c) . (s - s_c), instead of staying constant (clamp).
+                std::fill(gN.begin(), gN.end(), 0.0);
+                std::fill(gD.begin(), gD.end(), 0.0);
+                for (const auto& t : m.g[i].t) {
+                    const double c = m.theta[th++], val = ss::term_eval(t, s.data(), ns, gt.data());
+                    (t.den ? Dn : N) += c * val;
+                    ss::Vec& gg = t.den ? gD : gN;
+                    for (int j = 0; j < ns; ++j) gg[j] += c * gt[j];
+                }
+                if (!std::isfinite(N) || !std::isfinite(Dn) || std::abs(Dn) < ss::kMinDen) return k;
+                double wl = N / Dn;
+                for (int j = 0; j < ns; ++j) if (ds[j] != 0.0) wl += (gN[j] * Dn - N * gD[j]) / (Dn * Dn) * ds[j];
+                if (!std::isfinite(wl)) return k;
+                w[i] = wl;
+                continue;
+            }
             for (const auto& t : m.g[i].t) (t.den ? Dn : N) += m.theta[th++] * ss::term_eval(t, s.data(), ns, nullptr);
             if (!std::isfinite(N) || !std::isfinite(Dn) || std::abs(Dn) < ss::kMinDen) return k;
             w[i] = N / Dn;
@@ -117,6 +140,7 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
 
 double g_clip_margin = 0.0;  // --clip-margin
 bool g_u_clip = false;        // A5 --u-clip: u inside g also clamped (training range, same margin)
+bool g_extrap_lin = false;    // A7 --extrap lin: also report the linear extension of g beyond the range
 
 HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, double sy, const ss::Data& dtr, int te) {
     HoldoutScore r;
@@ -199,23 +223,37 @@ HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, 
     widen(g_clip_margin, lo_c, hi_c);
     r.div_row_clip = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr);
     if (r.div_row_clip < 0) { r.rmse_clip = rmse(warm, n); r.rmse_late_clip = rmse(late, n); }
+    if (g_extrap_lin) {
+        for (double c : {0.0, 0.1, 0.25, 0.5, 1.0}) {
+            ss::Vec l2, h2;
+            widen(c, l2, h2);
+            const int dr = esim(m, h, n, true, l2, h2, yh, nullptr, nullptr, true);
+            r.sweep_lin.push_back({c, dr < 0 ? rmse(warm, n) : NAN, dr < 0 ? rmse(late, n) : NAN, double(dr)});
+        }
+        r.div_row_lin = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr, true);
+        if (r.div_row_lin < 0) { r.rmse_lin = rmse(warm, n); r.rmse_late_lin = rmse(late, n); }
+    }
     r.ok = std::isfinite(r.rmse) && std::isfinite(r.rmse_late);
     return r;
 }
 
-std::string jsweep(const HoldoutScore& s) {
+std::string jsweep(const std::vector<std::array<double, 4>>& sw) {
     std::string o = "[";
-    for (size_t i = 0; i < s.sweep.size(); ++i)
-        o += std::string(i ? "," : "") + "{\"margin\":" + jnum(s.sweep[i][0]) + ",\"rmse\":" + jnum(s.sweep[i][1]) +
-             ",\"rmseLate\":" + jnum(s.sweep[i][2]) + ",\"divRow\":" + std::to_string(int(s.sweep[i][3])) + "}";
+    for (size_t i = 0; i < sw.size(); ++i)
+        o += std::string(i ? "," : "") + "{\"margin\":" + jnum(sw[i][0]) + ",\"rmse\":" + jnum(sw[i][1]) +
+             ",\"rmseLate\":" + jnum(sw[i][2]) + ",\"divRow\":" + std::to_string(int(sw[i][3])) + "}";
     return o + "]";
 }
 
 std::string jhold(const HoldoutScore& s) {
+    std::string lin;
+    if (g_extrap_lin)
+        lin = ",\"rmseLin\":" + jnum(s.rmse_lin) + ",\"rmseLateLin\":" + jnum(s.rmse_late_lin) +
+              ",\"divRowLin\":" + std::to_string(s.div_row_lin) + ",\"sweepLin\":" + jsweep(s.sweep_lin);
     return "{\"rmse\":" + jnum(s.rmse) + ",\"rmseLate\":" + jnum(s.rmse_late) + ",\"warmRmse\":" + jnum(s.warm_rmse) +
            ",\"rmseClip\":" + jnum(s.rmse_clip) + ",\"rmseLateClip\":" + jnum(s.rmse_late_clip) +
            ",\"divRow\":" + std::to_string(s.div_row) + ",\"divRowClip\":" + std::to_string(s.div_row_clip) +
-           ",\"clipMargin\":" + jnum(g_clip_margin) + ",\"sweep\":" + jsweep(s) +
+           ",\"clipMargin\":" + jnum(g_clip_margin) + ",\"sweep\":" + jsweep(s.sweep) + lin +
            ",\"zTrain\":[" + jnum(s.ztrain_lo) + "," + jnum(s.ztrain_hi) + "],\"zHoldout\":[" + jnum(s.zhold_lo) + "," +
            jnum(s.zhold_hi) + "],\"x0Iterations\":" + std::to_string(s.iters) + "}";
 }
@@ -236,7 +274,10 @@ int main(int argc, char** argv) {
     const int top = geti("top", 3);
     ss::GaCfg ga;
     ga.pop = geti("ga-pop", 16); ga.gens = geti("ga-gens", 12); ga.short_iters = geti("short-iters", 15);
-    const int n_sub_req = geti("n-sub", 4000);
+    int n_sub_req = geti("n-sub", 4000);
+    // A7 --n-sub-frac f: the symbolic search sees max(n-sub, f * train rows) rows (default off).
+    const double n_sub_frac = a.count("n-sub-frac") ? std::atof(a["n-sub-frac"].c_str()) : 0.0;
+    if (n_sub_frac > 0.0) n_sub_req = std::max(n_sub_req, int(n_sub_frac * te));
     ss::Data d;
     if (!read_csv(a["data"], d.u, d.y) || d.n() < ve || te <= n_arx || ve <= te || nz < 1) {
         std::cerr << "bad data, split or nz\n";
@@ -256,6 +297,7 @@ int main(int argc, char** argv) {
     ss::g_rho_max = a.count("rho-max") ? std::atof(a["rho-max"].c_str()) : 0.0;
     ss::g_rho_sel = a.count("rho-select") ? std::atof(a["rho-select"].c_str()) : 0.0;
     g_u_clip = geti("u-clip", 0) != 0;
+    g_extrap_lin = a.count("extrap") && a["extrap"] == "lin";  // A7
     ss::Model lin = ss::init_linear(d, te, nx, n_arx, std::max(hank, nx + 1));
     int init_scalings = 0;
     if (ss::g_rho_max > 0)
@@ -361,6 +403,28 @@ int main(int argc, char** argv) {
                     ",\"warmup\":" + std::to_string(warm) + ",\"late\":" + std::to_string(late) + ",\"dense\":" + jhold(hd) +
                     ",\"symbolic\":" + jhold(hs) + ",\"seconds\":" + jnum(secs(t3)) + "}";
     }
+    // A7 --holdouts a.csv,b.csv: the same evaluation on further records (same model, no refit).
+    if (a.count("holdouts")) {
+        const int warm = geti("warmup", 50), late = geti("late", 1000);
+        g_clip_margin = a.count("clip-margin") ? std::atof(a["clip-margin"].c_str()) : 0.0;
+        std::string list = a["holdouts"], out = ",\"holdouts\":[";
+        int cnt = 0;
+        for (size_t p = 0; p <= list.size();) {
+            size_t q = list.find(',', p);
+            if (q == std::string::npos) q = list.size();
+            const std::string file = list.substr(p, q - p);
+            p = q + 1;
+            if (file.empty()) continue;
+            ss::Data h;
+            if (!read_csv(file, h.u, h.y)) { std::cerr << "cannot read hold-out " << file << "\n"; return 2; }
+            for (size_t k = 0; k < h.u.size(); ++k) { h.u[k] = (h.u[k] - mu) / su; h.y[k] = (h.y[k] - my) / sy; }
+            const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_final, h, warm, late, sy, d, te) : HoldoutScore{};
+            const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_final, h, warm, late, sy, d, te) : HoldoutScore{};
+            out += std::string(cnt++ ? "," : "") + "{\"file\":" + jstr(file) + ",\"rows\":" + std::to_string(h.u.size()) +
+                   ",\"dense\":" + jhold(hd) + ",\"symbolic\":" + jhold(hs) + "}";
+        }
+        hold_json += out + "]";
+    }
 
     std::ofstream o(a["out"]);
     o << "{\"schema\":\"aegis.ss2/1\",\"data\":" << jstr(a["data"]) << ",\"trainEnd\":" << te << ",\"valEnd\":" << ve
@@ -389,6 +453,9 @@ int main(int argc, char** argv) {
     o << ",\"a5\":{\"rhoMax\":" << jnum(ss::g_rho_max) << ",\"rhoSelect\":" << jnum(ss::g_rho_sel) << ",\"uClip\":" << (g_u_clip ? "true" : "false")
       << ",\"rescued\":" << (rescued ? "true" : "false") << ",\"initScalings\":" << init_scalings << ",\"dense\":" << (ck_den >= 0 ? jmodel(dense_final) : "null")
       << ",\"final\":" << ((sym_choice >= 0 || fallback) ? jmodel(sym_final) : "null") << "}";
+    if (g_extrap_lin || n_sub_frac > 0.0)  // A7 options in use
+        o << ",\"a7\":{\"extrapLin\":" << (g_extrap_lin ? "true" : "false") << ",\"nSubFrac\":" << jnum(n_sub_frac)
+          << ",\"nSub\":" << std::min(te, n_sub_req) << "}";
     o << hold_json << "}\n";
     std::cout << "nx=" << nx << " nz=" << nz << " seed=" << seed << " dense vb=" << jnum(s_den.vb) << " symb vb="
               << jnum(s_sym.vb) << " terms " << dense.nterms() << "->" << sym_terms << " (" << t_lin + t_den + t_sym << " s)\n";

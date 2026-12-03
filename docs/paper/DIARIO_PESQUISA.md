@@ -1154,6 +1154,24 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
   - corrigir a limitação exige outro benchmark, porque o SB e o WH não têm mais dado nunca visto.
 
 
+### 2026-12-03 — A7: itens 1 e 2 (desenvolvimento) e item 3 (licenças) [artigo]
+
+- Usuário: "pode fazer os itens 1 e 2 e o 3 olhar as licenças e apresentar um modelo que nos atenda".
+- **Item 1, extrapolação linear de g** (`--extrap lin`): fora da faixa do treino, w = g(s_c) + ∇g(s_c)·(s − s_c), em vez de g constante (trava).
+  - A derivada é exata: `term_eval` já calcula o gradiente, e o denominador entra pela regra do quociente.
+  - A trava continua a ser reportada ao lado, e há uma varredura de margens nas duas formas.
+- **Item 2** (`--n-sub-frac f`): a busca simbólica usa max(4000, f·treino) linhas.
+  - Motivo: com dados completos, 50 de 90 candidatos do WH divergiam já no início do refinamento, contra 37 de 90 com 16 mil amostras.
+- `--holdouts`: vários conjuntos de avaliação sem retreinar.
+- [limitação] **Desvio de ambiente:** a pasta `C:\SourceCode\MSYS2`, com o compilador de todos os builds anteriores, não existe mais (provavelmente removida na limpeza do disco).
+  - O `aegis_a7` foi compilado em `cpp/build_a7` com o GCC 16.1.0 do WinLibs (mesma versão, outra distribuição).
+  - Com as opções novas desligadas, ele reproduz exatamente o `aegis_a5`: JSON idêntico ao do A6 no SB semente 1 (arrow) e no CT semente 5.
+  - Nenhum binário congelado foi recompilado.
+- **Desenvolvimento** (`experiments/a7/dev_a7.sh`), só em dados já abertos:
+  - SB e WH com 16 mil amostras, sementes 1–30, com extrapolação linear;
+  - SB com dados completos (sementes 1–30) e WH com dados completos (sementes 1–12), com a busca sobre 20% do treino.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
