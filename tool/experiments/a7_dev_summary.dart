@@ -37,8 +37,8 @@ void main(List<String> args) {
       if (h != null) (recs[name(h['file'] as String)] ??= []).add(h);
       for (final e in ((j['holdouts'] as List?) ?? const [])) (recs[name(e['file'] as String)] ??= []).add(e as Map<String, dynamic>);
     }
-    out.writeln('| registro | braço | sem limitação | trava (c registrado) | linear (c registrado) | trava: melhor c | linear: c = 0 / 0,1 / 0,25 / 0,5 / 1 |');
-    out.writeln('|---|---|---|---|---|---|---|');
+    out.writeln('| registro | braço | sem limitação | trava (c registrado) | linear (c registrado) | trava: melhor c | linear: c = 0 / 0,1 / 0,25 / 0,5 / 1 | linear limitado, M = 0,1 / 0,25 / 0,5 / 1 / 2 |');
+    out.writeln('|---|---|---|---|---|---|---|---|');
     for (final e in recs.entries) {
       for (final a in ['symbolic', 'dense']) {
         List<double> col(String k) => [for (final h in e.value) fin(h?[a]?[k])];
@@ -52,12 +52,14 @@ void main(List<String> args) {
         final raw = col('rmse'), cl = col('rmseClip'), li = col('rmseLin');
         final lin = [for (var i = 0; i < 5; i++) sw('sweepLin', i)];
         final clp = [for (var i = 0; i < 5; i++) sw('sweep', i)];
+        final cap = [for (var i = 0; i < 5; i++) sw('sweepCap', i)];
         var bi = 0;
         for (var i = 1; i < 5; i++) if (median(clp[i]) < median(clp[bi])) bi = i;
         const cs = ['0', '0,1', '0,25', '0,5', '1'];
         out.writeln('| ${e.key} | ${a == 'symbolic' ? 'SYMB' : 'DENSE'} | ${mv(median(raw))} (${ndiv(raw)} div) | '
             '${mv(median(cl))} (${ndiv(cl)} div) | ${mv(median(li))} (${ndiv(li)} div) | '
-            'c = ${cs[bi]}: ${mv(median(clp[bi]))} | ${[for (final l in lin) '${mv(median(l))}/${ndiv(l)}'].join(' · ')} |');
+            'c = ${cs[bi]}: ${mv(median(clp[bi]))} | ${[for (final l in lin) '${mv(median(l))}/${ndiv(l)}'].join(' · ')} | '
+            '${[for (final l in cap) '${mv(median(l))}/${ndiv(l)}'].join(' · ')} |');
       }
     }
   }

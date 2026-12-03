@@ -69,6 +69,7 @@ struct HoldoutScore {
     int iters = 0, div_row = -1, div_row_clip = -1;
     std::vector<std::array<double, 4>> sweep;  // margin, rmse, rmseLate, divRow (clamp margin sweep, descriptive)
     std::vector<std::array<double, 4>> sweep_lin;  // A7: same sweep with linear extension instead of the clamp
+    std::vector<std::array<double, 4>> sweep_cap;  // A7: linear extension at the registered margin, per cap
     double rmse_lin = NAN, rmse_late_lin = NAN;    // A7: linear extension at the registered margin
     int div_row_lin = -1;
     double ztrain_lo = NAN, ztrain_hi = NAN, zhold_lo = NAN, zhold_hi = NAN;  // channel-wise min/max over all z
@@ -78,7 +79,7 @@ struct HoldoutScore {
 /** Plain simulation (same equations and divergence rules as ss::ssimulate) with an optional
  *  clamp of the latent signals z_i to [lo_i, hi_i]; returns the first divergent row or -1. */
 int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec& lo, const ss::Vec& hi, ss::Vec& yh,
-         double* zlo, double* zhi, bool lin_ext = false) {
+         double* zlo, double* zhi, bool lin_ext = false, double cap = -1.0) {
     const int nx = m.nx, nz = m.nz, ns = m.ns();
     ss::Vec x = m.x0, xn(nx), s(ns), w(nz), v(ss::kNu), ds(ns, 0.0), gt(ns), gN(ns), gD(ns);
     yh.assign(n, 0.0);
@@ -94,6 +95,8 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
         }
         s[nz] = (clip && int(lo.size()) > nz) ? std::clamp(d.u[k], lo[nz], hi[nz]) : d.u[k];  // A5 --u-clip
         ds[nz] = d.u[k] - s[nz];
+        if (clip && lin_ext && cap >= 0.0)  // A7 --extrap lin with a cap: the tangent extension stops at cap x range
+            for (int j = 0; j < ns && j < int(lo.size()); ++j) { const double wd = cap * (hi[j] - lo[j]); ds[j] = std::clamp(ds[j], -wd, wd); }
         int th = 0;
         for (int i = 0; i < nz; ++i) {
             double N = 0, Dn = 1.0;
@@ -141,6 +144,7 @@ int esim(const ss::SModel& m, const ss::Data& d, int n, bool clip, const ss::Vec
 double g_clip_margin = 0.0;  // --clip-margin
 bool g_u_clip = false;        // A5 --u-clip: u inside g also clamped (training range, same margin)
 bool g_extrap_lin = false;    // A7 --extrap lin: also report the linear extension of g beyond the range
+double g_extrap_cap = -1.0;   // A7 --extrap-cap M: the extension stops M x range beyond the boundary (<0: none)
 
 HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, double sy, const ss::Data& dtr, int te) {
     HoldoutScore r;
@@ -230,7 +234,11 @@ HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, 
             const int dr = esim(m, h, n, true, l2, h2, yh, nullptr, nullptr, true);
             r.sweep_lin.push_back({c, dr < 0 ? rmse(warm, n) : NAN, dr < 0 ? rmse(late, n) : NAN, double(dr)});
         }
-        r.div_row_lin = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr, true);
+        for (double cp : {0.1, 0.25, 0.5, 1.0, 2.0}) {
+            const int dr = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr, true, cp);
+            r.sweep_cap.push_back({cp, dr < 0 ? rmse(warm, n) : NAN, dr < 0 ? rmse(late, n) : NAN, double(dr)});
+        }
+        r.div_row_lin = esim(m, h, n, true, lo_c, hi_c, yh, nullptr, nullptr, true, g_extrap_cap);
         if (r.div_row_lin < 0) { r.rmse_lin = rmse(warm, n); r.rmse_late_lin = rmse(late, n); }
     }
     r.ok = std::isfinite(r.rmse) && std::isfinite(r.rmse_late);
@@ -249,7 +257,8 @@ std::string jhold(const HoldoutScore& s) {
     std::string lin;
     if (g_extrap_lin)
         lin = ",\"rmseLin\":" + jnum(s.rmse_lin) + ",\"rmseLateLin\":" + jnum(s.rmse_late_lin) +
-              ",\"divRowLin\":" + std::to_string(s.div_row_lin) + ",\"sweepLin\":" + jsweep(s.sweep_lin);
+              ",\"divRowLin\":" + std::to_string(s.div_row_lin) + ",\"extrapCap\":" + jnum(g_extrap_cap) +
+              ",\"sweepLin\":" + jsweep(s.sweep_lin) + ",\"sweepCap\":" + jsweep(s.sweep_cap);
     return "{\"rmse\":" + jnum(s.rmse) + ",\"rmseLate\":" + jnum(s.rmse_late) + ",\"warmRmse\":" + jnum(s.warm_rmse) +
            ",\"rmseClip\":" + jnum(s.rmse_clip) + ",\"rmseLateClip\":" + jnum(s.rmse_late_clip) +
            ",\"divRow\":" + std::to_string(s.div_row) + ",\"divRowClip\":" + std::to_string(s.div_row_clip) +
@@ -298,6 +307,7 @@ int main(int argc, char** argv) {
     ss::g_rho_sel = a.count("rho-select") ? std::atof(a["rho-select"].c_str()) : 0.0;
     g_u_clip = geti("u-clip", 0) != 0;
     g_extrap_lin = a.count("extrap") && a["extrap"] == "lin";  // A7
+    g_extrap_cap = a.count("extrap-cap") ? std::atof(a["extrap-cap"].c_str()) : -1.0;
     ss::Model lin = ss::init_linear(d, te, nx, n_arx, std::max(hank, nx + 1));
     int init_scalings = 0;
     if (ss::g_rho_max > 0)

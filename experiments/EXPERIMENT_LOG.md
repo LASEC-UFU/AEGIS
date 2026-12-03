@@ -528,3 +528,10 @@ All arms 30/30. WH-full seed 24 crashed with std::bad_alloc on the first pass (6
 ## 2026-12-03 — A6 results
 
 P1 WH test.csv CONFIRMED (S5 0.505 vs A1 9.72 mV; full-data median 0.345, validation-selected 0.247 mV). P2 SB test_arrow NOT CONFIRMED (0.885 vs 0.477 mV; the z/u clamp c = 0.1 cuts amplitude extrapolation; post hoc sweep diagnostic only). Report experiments/a6/A6_REPORT.md.
+### 2026-12-03 — A7: extensão linear limitada (`--extrap-cap`), desvios e limpeza de disco
+
+- **Resultado desfavorável do A7 (dev2), extensão linear sem limite:** no WH padrão (teste oficial), c = 0 dá mediana 0,485 mV mas **7/30 divergências**, contra 0,505 mV e 0 divergências com a trava. No SB arrow a linear ganha (0,891 → 0,265 mV, 0 div). [artigo][limitação]
+- **Mudança de desenvolvimento (só dados abertos):** `--extrap-cap M` limita o deslocamento da tangente a M × (faixa do treino) além da borda; w fica limitado. A varredura M ∈ {0,1; 0,25; 0,5; 1; 2} é emitida como `sweepCap` em cada registro. Binário `aegis_a7` reconstruído em `cpp/build_a7` (SHA-256 668dfcfa…); com as opções desligadas é idêntico ao `aegis_a5` (SB semente 1 conferida).
+- Rodada `experiments/a7/dev_a7b.sh` → `results_a7/dev3` (sb_std e wh_std, 30 sementes cada). A escolha de M será por regra nos dados abertos: nenhuma divergência no WH padrão e manter o ganho no SB arrow.
+- **Desvios registrados:** 7 sementes sb_std do dev2 (7, 14, 20, 22, 23, 27, 30) falharam com `std::bad_alloc` com o disco cheio; logs renomeados `log_N_badalloc.txt` e reexecutadas sem mudança (30/30). A pasta `results_a7/dev` (parcial inválida, lançamentos sobrepostos) não foi apagada pelo agente; cabe ao usuário removê-la.
+- **Limpeza de disco (autorizada pelo usuário):** conteúdo de `AppData\Local\Temp` apagado, exceto a pasta `claude` (em uso) e 15 itens travados (0,17 GB); conteúdo de `C:\Temp` apagado (4,39 GB). Espaço livre: 10,56 GB.
