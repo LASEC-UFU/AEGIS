@@ -543,3 +543,18 @@ P1 WH test.csv CONFIRMED (S5 0.505 vs A1 9.72 mV; full-data median 0.345, valida
 - [limitação] O SB arrow e o teste do WH já estavam abertos; escolher M neles tira desses registros o valor confirmatório para a extensão. A confirmação fica para o A8.
 - Ensaio da análise do A8 (`a8_analysis.dart --dry`) nos dados do dev3: roda e produz as tabelas e o critério sem veredito. Relatório em `experiments/a7/A7_DEV.md`.
 - Semente de teste do pipeline A8 só nos dados de estimação do WH-PN (sem teste, `results_a8/smoke`), para conferir que o treino roda antes de congelar.
+### 2026-12-03 — A8 suspenso antes do congelamento: o pipeline degenera para o modelo linear no WH-PN (só estimação; teste lacrado)
+
+Três execuções de teste do pipeline, só com os dados de estimação (`results_a8/smoke`, treino nas realizações 1–8, validação nas 9–10). Escala de y: 0,1336 V.
+
+| execução | checkpoint do DENSE | V_B do DENSE | V_B do SYMB | resultado |
+|---|---|---|---|---|
+| semente 1, configuração do rascunho | 0 de 53 | 0,0934 | — | os 3 candidatos divergem; recuo para o DENSE com g = 0 (modelo linear) |
+| semente 2, idem | 0 de 53 | 0,0934 | — | idem |
+| semente 1, `--rho-select 0` (sem certificação) | 1 de 53 | 0,0922 | 0,0924 | g simbólica não trivial; melhora de cerca de 1 % sobre o linear |
+
+- V_B = 0,0934 (cerca de 12,5 mV) é o modelo linear: igual nas duas sementes.
+- **Leitura:** o refinamento não linear por erro de saída diverge na simulação livre da validação a partir do 2º checkpoint (último iterado: V_B nulo).
+  - O único checkpoint não linear admissível (o 1) não passa na certificação ρ < 0,999.
+  - A validação tem ruído de processo, que domina o erro: o ganho possível de um modelo não linear sobre ela é pequeno, e a escolha por validação perde poder.
+- **Consequência:** rodar o A8 com a configuração do rascunho compararia, na prática, modelos lineares. O congelamento foi suspenso e a decisão foi levada ao usuário. [limitação][artigo]
