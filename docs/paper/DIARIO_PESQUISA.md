@@ -1172,6 +1172,20 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
   - SB com dados completos (sementes 1–30) e WH com dados completos (sementes 1–12), com a busca sobre 20% do treino.
 
 
+### 2026-12-03 — Lacre 3: WH com ruído de processo (WH-PN)
+
+- Usuário: "pode baixar o WH-PN e fazer o lacre 3".
+- Baixei o `WienerHammersteinFiles.zip` do 4TU (CC BY-SA 4.0). O tamanho confere com o publicado. SHA-256 em `experiments/sealed/HOLDOUT_SEAL.md`, seção "Lacre 3".
+- **Teste oficial (`WH_TestDataset.csv` e `.mat`) lacrado:** não foi extraído nem aberto; o hash foi calculado em fluxo.
+- Extraí só a estimação de exemplo, o README e os PDFs de descrição.
+- **Achado para o desenho:** a estimação de exemplo tem 10 realizações separadas (2 períodos de 4096 cada), não um registro contínuo.
+  - O AEGIS-SS hoje treina num registro único com x0 estimado.
+  - É preciso ou concatenar as realizações (com transitório nas junções) ou ajustar com várias realizações (mudança de código).
+  - A decisão vai para o pré-registro, usando só dados de estimação.
+- Há mais medições de estimação no pacote (varredura, senos, triângulos, multisine combinado); ficam no zip.
+- [limitação] O README avisa que as colunas podem ter defasagem de 1 amostra entre si.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
