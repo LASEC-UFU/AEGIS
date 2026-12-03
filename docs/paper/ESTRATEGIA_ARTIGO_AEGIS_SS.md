@@ -187,3 +187,26 @@ Resumo (números do A6 pendentes):
    - alternativa: uma nota separada de resultados negativos.
 4. **Autoria, financiamento e declaração de uso de IA generativa:** a Elsevier e a IEEE exigem a declaração.
 5. **Licença dos dados e do código** no repositório público.
+
+## 9. Atualização depois do A6 (2026-12-03)
+
+Fonte: `experiments/a6/A6_REPORT.md`.
+
+**O K6 está feito.** No teste oficial do WH, que o AEGIS-SS nunca tinha visto:
+- mediana de 30: 0,505 mV (16 mil) e 0,345 mV (dados completos);
+- modelo escolhido pela validação: 0,388 e **0,247 mV**. Este último é simbólico, com g de 6 termos;
+- A1: 9,72 mV. **P1 CONFIRMADO.**
+
+**O §2.1 muda.** Agora o artigo pode dizer que, no WH e com os dados completos, o AEGIS-SS fica no nível dos melhores resultados publicados:
+- SUBNET 0,241 [C], NL-LFR 0,30 [S], PNLSS 0,42 [S];
+- com uma não linearidade em forma fechada.
+
+Deve dizer isso com as ressalvas de protocolo (x0 nas 50 primeiras amostras; números [S] por conferir). Continua vetado dizer "supera o estado da arte".
+
+**Resultado negativo novo e obrigatório no artigo:**
+- no SB `test_arrow`, com extrapolação de amplitude, a limitação pré-registrada (c = 0,1) leva o S5 a 0,885 mV, contra 0,477 do A1. **P2 NÃO CONFIRMADO.**
+- A varredura posterior (0,244 mV com c ≥ 0,25) só entra como diagnóstico, nunca como resultado.
+
+**Periódico:** o WH ficou em ≤ 0,45 mV, então vale a regra do §4: a **IEEE L-CSS** fica viável. Mesmo assim, o resultado negativo do arrow e o protocolo pedem espaço. Ou a L-CSS com material suplementar extenso, ou o IFAC-JSC. A escolha é do usuário.
+
+**O CT deixa de ser só negativo.** No teste, a mediana é 0,436 V e o escolhido é 0,313 V, contra 0,600 V do LTI SS e 0,417 V do pNARX. Continua descritivo, porque todos os métodos já viram esse teste.

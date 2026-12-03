@@ -524,3 +524,7 @@ Frozen S5 (aegis_a5) on the official tests (WH test.csv, SB test_arrow: confirma
 ## 2026-12-03 — A6 runs complete
 
 All arms 30/30. WH-full seed 24 crashed with std::bad_alloc on the first pass (6 parallel 100k-sample fits) and was rerun alone, unchanged (resume). Manifest experiments/a6/MANIFEST_A6.txt committed before the analysis. Old untracked results archived to experiments/archives/ (disk full).
+
+## 2026-12-03 — A6 results
+
+P1 WH test.csv CONFIRMED (S5 0.505 vs A1 9.72 mV; full-data median 0.345, validation-selected 0.247 mV). P2 SB test_arrow NOT CONFIRMED (0.885 vs 0.477 mV; the z/u clamp c = 0.1 cuts amplitude extrapolation; post hoc sweep diagnostic only). Report experiments/a6/A6_REPORT.md.

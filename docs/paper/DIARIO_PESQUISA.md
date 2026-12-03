@@ -1132,6 +1132,28 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
   - esses dados não entram no A6.
 
 
+### 2026-12-03 — A6: resultados (testes oficiais): WH CONFIRMADO, SB arrow NÃO CONFIRMADO [artigo]
+
+- Análise congelada rodada uma vez → `experiments/a6/A6_RESULTS.md`; relatório em `A6_REPORT.md`.
+- [artigo] **P1, WH `test.csv`: CONFIRMADO.** S5 std 0,505 mV contra A1 9,72 mV (razão 0,052, p Holm 1,7×10⁻¹⁷).
+  - Com dados completos (descritivo), a mediana é 0,345 mV.
+  - O modelo escolhido pela validação (semente 7, simbólico, 6 termos) dá **0,247 mV**, no nível do SUBNET 0,241 [C].
+  - Denso: 1,36 / 0,69 mV.
+- [artigo] [limitação] **P2, SB `test_arrow`: NÃO CONFIRMADO.** S5 0,885 mV contra A1 0,477 mV.
+  - Causa: a limitação de z e u com c = 0,1. A entrada do arrow vai até 0,149, contra 0,093 no treino.
+  - Varredura posterior, só diagnóstica: c = 0 dá 2,82 mV; c ≥ 0,25 dá 0,244 mV; sem limitação, 0,246 mV com 4 divergências.
+  - Não dá para separar o efeito da limitação de u do de z.
+- **Descritivos:**
+  - SB multisine: S5 0,202 / 0,199 mV, contra A1 0,338;
+  - CT: S5 mediana 0,436 V, escolhido 0,313 V, contra LTI SS 0,600 e pNARX 0,417 (teste já visto por todos).
+- [limitação] Com dados completos, no WH, o recuo sobe para 12/30 e há 1 divergência mesmo com a limitação. O treino leva cerca de 43 min por semente.
+- **Estratégia atualizada** (`ESTRATEGIA_ARTIGO_AEGIS_SS.md` §9):
+  - o WH ganha número comparável com a literatura;
+  - o arrow entra como resultado negativo obrigatório;
+  - a L-CSS fica viável;
+  - corrigir a limitação exige outro benchmark, porque o SB e o WH não têm mais dado nunca visto.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
