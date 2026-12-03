@@ -520,3 +520,7 @@ protocol below is run once; every result is reported.
 ## 2026-12-02 — A6 pre-registered
 
 Frozen S5 (aegis_a5) on the official tests (WH test.csv, SB test_arrow: confirmatory; SB test_multisine, CT: descriptive), with a full-estimation-data arm; A1 re-evaluated. experiments/a6/A6_PREREG.md, run_a6.sh, tool/experiments/a6_analysis.dart.
+
+## 2026-12-03 — A6 runs complete
+
+All arms 30/30. WH-full seed 24 crashed with std::bad_alloc on the first pass (6 parallel 100k-sample fits) and was rerun alone, unchanged (resume). Manifest experiments/a6/MANIFEST_A6.txt committed before the analysis. Old untracked results archived to experiments/archives/ (disk full).

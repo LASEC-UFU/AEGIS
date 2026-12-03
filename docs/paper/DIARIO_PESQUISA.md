@@ -1117,6 +1117,21 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
 - [limitação] O WH `test.csv` já tinha sido aberto pelo projeto (A1). A mudança para espaço de estados foi decidida conhecendo o erro do NARX nesse teste, mas nada do AEGIS-SS foi ajustado nele.
 
 
+### 2026-12-03 — A6: execução concluída, com 2 desvios registrados
+
+- Todos os braços estão completos, 30/30. Manifesto: `experiments/a6/MANIFEST_A6.txt` (linhas do `MANIFEST.jsonl` + SHA-256 de cada resultado). Ele foi enviado antes da análise.
+- **Desvio 1 (WH-full, semente 24):**
+  - na primeira passagem (2026-12-02 23:14), o processo caiu com `std::bad_alloc`: faltou memória com 6 treinos de 100 mil amostras em paralelo;
+  - no mesmo intervalo, o `xargs` do cygwin registrou uma falha de `fork`;
+  - o log foi preservado em `log_24_badalloc_first.txt`;
+  - a semente foi refeita sozinha pelo `run_a6.sh`, que é retomável, sem mudança de argumentos (2026-12-03 06:38, 1353 s);
+  - o treino é determinístico; a falha foi de recurso, não do método;
+  - nenhuma métrica de teste foi lida antes.
+- **Desvio 2 (fora do protocolo):** com o disco cheio (99%), os resultados antigos fora do git foram compactados a pedido do usuário em `experiments/archives/*.tar.gz`, com conferência do número de arquivos:
+  - `results_cac`, `results_perf`, `results`, `results_a3` e `results_archive`;
+  - esses dados não entram no A6.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
