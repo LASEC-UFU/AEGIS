@@ -7,7 +7,7 @@
 # Resumable. BelowNormal. 6 processes (4 for the full WH arm: memory).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"; cd "$ROOT"  # Windows path: --holdouts is a comma list
-A7="$ROOT/cpp/build_a7/aegis_a7.exe"; R="$ROOT/experiments/results_a7/dev"; P="$ROOT/experiments/data/processed"
+A7="$ROOT/cpp/build_a7/aegis_a7.exe"; R="$ROOT/experiments/results_a7/dev2"; P="$ROOT/experiments/data/processed"  # dev/: aborted overlapping launches, unused
 mkdir -p "$R"
 one() {
   local arm="$1" s="$2" O="$R/$1"; mkdir -p "$O"

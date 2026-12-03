@@ -9,7 +9,7 @@ String mv(double x) => x.isFinite ? (x * 1000).toStringAsPrecision(4) : 'div';
 int ndiv(List<double> v) => v.where((x) => x.isInfinite).length;
 
 void main(List<String> args) {
-  final R = args.isNotEmpty ? args[0] : 'experiments/results_a7/dev';
+  final R = args.isNotEmpty ? args[0] : 'experiments/results_a7/dev2';
   final out = StringBuffer('# A7: desenvolvimento (dados já abertos; descritivo)\n\n'
       'Gerado por `tool/experiments/a7_dev_summary.dart`. RMSE de simulação livre a partir da amostra 50, em mV; '
       'divergência = +∞. "trava" = limitação de z e u à faixa do treino ± c (A5/A6); "linear" = extensão de g pela '

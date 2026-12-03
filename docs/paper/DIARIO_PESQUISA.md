@@ -1186,6 +1186,22 @@ Decisão do usuário: "faça o passo 1 com estabilidade garantida e limitação 
 - [limitação] O README avisa que as colunas podem ter defasagem de 1 amostra entre si.
 
 
+### 2026-12-03 — A8: preparação do WH-PN e rascunho do pré-registro
+
+- Usuário: "pode concatenar as realizações e seguir com o pré-registro".
+- `tool/experiments/a8_prepare.dart estimation`: as 10 realizações concatenadas em `processed/wh_process_noise/est.csv` (81 920 linhas, SHA-256 62f868d7…).
+  - Regra fixada antes de qualquer ajuste: treino = realizações 1–8, validação = 9–10.
+  - O RMS da entrada é igual nas 10 realizações (0,758 V).
+- O `extract` do teste só roda depois do commit do pré-registro final, pelo `run_a8.sh`. Ele identifica as colunas só pelo cabeçalho.
+- `experiments/a8/A8_PREREG.md` em **rascunho**: a configuração é a do WH, sem ajuste. Ficam pendentes do desenvolvimento A7 a escolha entre trava e extrapolação linear como braço principal e o uso de `--n-sub-frac`.
+- **Desvio operacional no A7-dev:**
+  - o primeiro lançamento não foi encerrado por completo e rodou junto com o segundo (12 processos, acima do teto de 6);
+  - os dois foram encerrados com `taskkill`;
+  - o desenvolvimento recomeçou numa execução única, em `results_a7/dev2`;
+  - `results_a7/dev` (parcial, inválido) ficou no disco: a remoção foi bloqueada pela verificação de segurança e fica para o usuário.
+- Literatura do WH-PN [R]: SMC temperado 0,014 (varredura) e 0,015 (multisine); Deep SSM 0,050 e 0,059. Unidade não declarada nos resumos.
+
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
