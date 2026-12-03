@@ -535,3 +535,11 @@ P1 WH test.csv CONFIRMED (S5 0.505 vs A1 9.72 mV; full-data median 0.345, valida
 - Rodada `experiments/a7/dev_a7b.sh` → `results_a7/dev3` (sb_std e wh_std, 30 sementes cada). A escolha de M será por regra nos dados abertos: nenhuma divergência no WH padrão e manter o ganho no SB arrow.
 - **Desvios registrados:** 7 sementes sb_std do dev2 (7, 14, 20, 22, 23, 27, 30) falharam com `std::bad_alloc` com o disco cheio; logs renomeados `log_N_badalloc.txt` e reexecutadas sem mudança (30/30). A pasta `results_a7/dev` (parcial inválida, lançamentos sobrepostos) não foi apagada pelo agente; cabe ao usuário removê-la.
 - **Limpeza de disco (autorizada pelo usuário):** conteúdo de `AppData\Local\Temp` apagado, exceto a pasta `claude` (em uso) e 15 itens travados (0,17 GB); conteúdo de `C:\Temp` apagado (4,39 GB). Espaço livre: 10,56 GB.
+### 2026-12-03 — A7 concluído: escolhas para o A8 (só dados abertos)
+
+- Rodada dev3 (sb_std e wh_std, 30/30 cada, sem falhas). Com a extensão linear **limitada**, o SYMB não diverge em nenhum M: WH padrão 0,4851 mV com 0 div (sem limite: 7/30 div; trava 0,5053 com 0 div); SB arrow 0,264–0,266 mV com 0 div (trava 0,885). [artigo]
+- **Escolha por regra:** M = 0,1. Todos os M cumprem a regra (sem divergência no WH, ganho mantido no SB arrow); o desempate pelo menor M fica mais perto da trava e é o melhor para o DENSE. `--n-sub-frac 0.2` adotado (item 2, dev2).
+- O DENSE fica pior com a extensão (WH 2,31 contra 1,36 mV com a trava); no A8 o comparador será o DENSE com trava, a regra mais forte dele. [artigo]
+- [limitação] O SB arrow e o teste do WH já estavam abertos; escolher M neles tira desses registros o valor confirmatório para a extensão. A confirmação fica para o A8.
+- Ensaio da análise do A8 (`a8_analysis.dart --dry`) nos dados do dev3: roda e produz as tabelas e o critério sem veredito. Relatório em `experiments/a7/A7_DEV.md`.
+- Semente de teste do pipeline A8 só nos dados de estimação do WH-PN (sem teste, `results_a8/smoke`), para conferir que o treino roda antes de congelar.
