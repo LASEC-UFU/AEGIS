@@ -6,7 +6,7 @@
 # with the A7 options off it reproduces aegis_a5 exactly (checked: SB seed 1 arrow, CT seed 5).
 # Resumable. BelowNormal. 6 processes (4 for the full WH arm: memory).
 set -uo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd -W)"; cd "$ROOT"  # Windows path: --holdouts is a comma list
 A7="$ROOT/cpp/build_a7/aegis_a7.exe"; R="$ROOT/experiments/results_a7/dev"; P="$ROOT/experiments/data/processed"
 mkdir -p "$R"
 one() {
