@@ -63,19 +63,23 @@ void main(List<String> args) {
     final head = [for (final h in r.first) h.replaceAll('"', '').trim()];
     stdout.writeln('test header: ${head.join(' | ')}');
     // Expected (benchmark description): a multisine and a swept sine, input and output each.
-    // Columns are identified by header names only; any other layout stops here (no data printed).
-    int col(bool Function(String) f) {
-      final c = [for (var i = 0; i < head.length; i++) if (f(head[i].toLowerCase())) i];
-      check(c.length == 1, 'ambiguous or missing column in header');
-      return c.first;
-    }
-    final uMs = col((h) => h.startsWith('u') && h.contains('ms'));
-    final yMs = col((h) => h.startsWith('y') && h.contains('ms'));
-    final uSw = col((h) => h.startsWith('u') && (h.contains('sw') || h.contains('sine')));
-    final ySw = col((h) => h.startsWith('y') && (h.contains('sw') || h.contains('sine')));
+    // Deviation (A8_PREREG §2, recorded in the journal): the header is "r,,u,,y,,fs," (two unnamed columns
+    // per signal, as in the estimation file), so names alone cannot tell the multisine from the sweep.
+    // Structural rule fixed without looking at signal values: within the u pair (columns 2-3) and the y pair
+    // (4-5), the sweep is the column with exactly 64161 filled rows (one swept-sine period, README item 4);
+    // the other is the multisine. Only column lengths are printed; any other layout stops here.
+    check(head.length >= 6 && head[0] == 'r' && head[2] == 'u' && head[4] == 'y' && head[1].isEmpty && head[3].isEmpty && head[5].isEmpty,
+        'unexpected header layout');
+    int filled(int j) => r.sublist(1).where((row) => row.length > j && row[j].trim().isNotEmpty).length;
+    final lens = [for (var j = 2; j < 6; j++) filled(j)];
+    stdout.writeln('filled rows, columns 2..5: ${lens.join(', ')}');
+    const sweepLen = 64161;
+    check([lens[0], lens[1]].where((n) => n == sweepLen).length == 1, 'u pair: no single column of $sweepLen rows');
+    final uSw = lens[0] == sweepLen ? 2 : 3, uMs = 5 - uSw;
+    final ySw = uSw + 2, yMs = uMs + 2;
     List<double> c(int j) => [for (final row in r.sublist(1)) if (row.length > j && row[j].trim().isNotEmpty) double.parse(row[j])];
     final um = c(uMs), ym = c(yMs), us = c(uSw), ys = c(ySw);
-    check(um.length == ym.length && us.length == ys.length, 'column lengths');
+    check(um.length == ym.length && us.length == ys.length && us.length == sweepLen, 'column lengths');
     writeCsv('$out/test_multisine.csv', um, ym);
     writeCsv('$out/test_sweep.csv', us, ys);
     return;

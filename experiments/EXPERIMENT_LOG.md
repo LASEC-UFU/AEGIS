@@ -566,3 +566,8 @@ Decisão do usuário: "Desenvolver antes".
 - **`--rho-max 0.999`** (certificação durante o LM, opção do A5): sementes 1 e 2 sem divergência, A certificada, sem recuo. V_B do DENSE 0,0926 e 0,0923, contra 0,0934 do linear; SYMB 0,0935 e 0,0924. Também foi testado 0,9999 (V_B semelhantes), não escolhido: 0,999 é o limite já registrado.
 - [limitação] Na validação com ruído de processo, o ganho não linear visível é de cerca de 1 %.
 - **Pré-registro A8 congelado** com `--rho-max 0.999` como desvio documentado (§3.1). Binário do A8: o `aegis_a7` (668dfcfa…), sem mudança. O código-fonte agora também contém as opções de desenvolvimento do `aegis_a8`, desligadas por padrão.
+### 2026-12-03 — A8: 1ª execução parada na extração (desvio do §2, sem dados lidos)
+
+- O `run_a8.sh` parou na proteção prevista: o cabeçalho do teste é `r,,u,,y,,fs,` (duas colunas sem nome por sinal), e os nomes não separam multisine e varredura. Nada foi impresso além do cabeçalho. O manifesto não foi gravado e nenhum treino rodou.
+- O README e a descrição oficial (PDF) não dão a ordem das colunas.
+- **Correção (desvio registrado, fixada sem olhar valores):** dentro do par u (colunas 2–3) e do par y (4–5), a varredura é a coluna com exatamente 64 161 linhas preenchidas (um período, item 4 do README); a outra é o multisine. Qualquer outro caso para. O script imprime só os tamanhos das colunas.
