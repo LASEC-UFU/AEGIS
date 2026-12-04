@@ -76,3 +76,33 @@ O que se sabe do teste **antes de abri-lo** (só pela documentação oficial):
 3. O script confere o SHA-256 do zip e do membro.
 4. Toda escolha de estrutura, parâmetros, margem e critério de parada usa só dados de estimação: o exemplo e, se o pré-registro disser, as medições adicionais.
 5. Se o lacre for violado (o teste aberto antes do pré-registro), isso é registrado e o teste perde o valor confirmatório.
+
+## Lacre 4 (2026-12-04): medições adicionais do WH-PN
+
+Decisão do usuário (2026-12-04): "sim, siga com a média dos períodos da varredura". Ou seja, o A9 passa a usar a varredura senoidal média como validação quase sem ruído no desenvolvimento. Os testes oficiais do WH-PN já foram abertos no A8 e não servem para confirmar o A9. Por isso, **antes de extrair a varredura**, lacrei todas as outras medições adicionais do pacote. Assim, um registro não usado fica reservado para a confirmação do A9. O que exatamente vai para a confirmação será decidido no pré-registro do estudo que a fizer.
+
+Os hashes foram calculados em fluxo (`unzip -p | sha256sum`), sem extrair e sem ler os valores.
+
+| Membro do zip | Papel | CRC32 (zip) | SHA-256 |
+|---|---|---|---|
+| `WH_SineSweepInput_meas.csv` | **liberado para desenvolvimento** (validação do A9: média dos períodos 2–100) | 2880e6de | `956b457620abcd7bd9cfc526aebfc9956846498e644304a331989bae00b1f727` |
+| `WH_CombinedZeroMultisineSinesweep.csv` / `.mat` | **lacrado** | 3192db7b | `899ac172fe4a207c166cf87365de6f5daec71571484449fcdbbc9c3485636136` / `e0e26134086a20f593a76bd7714bd71879d838bec3281e7df5306aea9c9d3337` |
+| `WH_MultisineFadeOut.csv` / `.mat` | **lacrado** | 5e92765f | `4bae39408fa85cb422c83285b5fcca516d3820faa8a1120ab34ee05e0151c620` / `ae97baac751139ccb0876a8df60a57c5b4cf26dd7404368da09bbd20ef3176a6` |
+| `WH_SineInput_meas.csv` / `.mat` | **lacrado** | 29d8bccf | `930129bae60ee5a0e7a4e1e033ea0f57e81b952455f0aebe727cea68a3f5ed85` / `09056e3b3c35a76d380a02810867da63f93204951daa456fa569ac92bdc89ec6` |
+| `WH_Triangle_meas.csv` / `.mat` | **lacrado** | 2ca36c68 | `f13df56b4ac500c592fefd58b819c8b1e746776dd2da7cbd24e09d6c117b9827` / `7d8ccc56ac0c33d84050cbcdbd65c88736b4f23c0b16f45564c84fd5f8701dcb` |
+| `WH_Triangle2_meas.csv` / `.mat` | **lacrado** | ce8cbb9d | `be5f27a1ff3040dae330c828d4fc58a22d4d106cba3dc7e918f95672cd39b364` / `7f34d853ed80f984acf32e36f19552a00a3e75c70df2bb505c41e8f074e1d04f` |
+| `WH_ZeroMeas.csv` / `.mat` | **lacrado** | 4cd2a1f6 | `bcf3e13e72fb1287a11da7b3137a3f95328154aceae396e5ccbbb1f556b29e0d` / `4cb8886b3fc1436da082dc7ba85cf852ea9a471cf23290bed777a73218640ea3` |
+
+Da varredura, antes da regra abaixo, foram lidos só o cabeçalho, as contagens e fs:
+- 302 colunas: r, u e y com 100 colunas cada, mais fs;
+- 64 161 linhas de dados;
+- fs = 78 125 Hz, igual ao da estimação.
+
+**Regra da validação, fixada antes de ler os valores:** coluna p = período p, para u e para y.
+- O período 1 é descartado como transitório.
+- `sweep_avg.csv` tem u e y médios dos períodos 2–100 (99 períodos), nas 64 161 linhas.
+- O deslocamento de 1 amostra mencionado no README não é compensado, como na estimação.
+- O desvio-padrão de y entre os períodos, dividido por √99, é registrado como estimativa do ruído que sobra na média.
+- A pontuação usa a mesma métrica dos testes: simulação a partir da amostra 50, extensão linear limitada a M = 0,1.
+
+Regras do lacre 4: as mesmas 1 a 5 do lacre 3. Os membros lacrados só são extraídos por um script chamado depois do commit do pré-registro que os cite.
