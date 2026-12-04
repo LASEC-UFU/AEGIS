@@ -1257,6 +1257,19 @@ Decisão do usuário: "Desenvolver antes".
 - **Emenda §7:** teste 1 = colunas (2, 4), teste 2 = (3, 5). Q1 e Q2 são simétricos nos dois testes; só o rótulo da comparação descritiva com a literatura se perde. [limitação]
 - Nenhum critério, configuração ou braço mudou.
 
+### 2026-12-04 — A8 concluído: Q1 NÃO CONFIRMADO, Q2 CONFIRMADO
+
+- 30/30 sementes, sem falhas (`results_a8/symb`, manifesto `aa2402c`). A análise congelada rodou uma vez → `A8_RESULTS.md`; relatório em `A8_REPORT.md`.
+- **Q1 (SYMB-lin < DENSE-trava nos dois testes): não confirmado.** [artigo]
+  - Teste 1: 36,8 contra 37,7 mV (razão 0,977, p Holm 0,30).
+  - Teste 2: 28,2 contra 24,8 mV (razão 1,138; o DENSE é melhor).
+- **Q2 (≤ 2/30 divergências): confirmado**, 0/30 nos dois testes. Sem limitação: 1/30 e 10/30. [artigo]
+- A extensão linear não se confirmou: igual à trava no teste 1, ligeiramente pior no teste 2. [artigo][limitação]
+- **Literatura:** o AEGIS-SS fica entre o SMC temperado (14–15, supondo V) e o Deep SSM (50–59). [limitação]
+  - O ruído de processo domina; o AEGIS-SS não tem modelo de ruído.
+  - Transitório: no teste 2, 17,5 mV a partir da amostra 1000.
+- A tese do artigo precisa ser restringida aos sistemas sem ruído de processo. Decisão do usuário.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
