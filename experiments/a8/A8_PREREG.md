@@ -1,6 +1,5 @@
 # A8: pré-registro (AEGIS-SS no benchmark WH com ruído de processo, lacre 3)
 
-**RASCUNHO, ainda não congelado.** Este arquivo só vale como pré-registro depois do commit que retira esta linha (o `run_a8.sh` se recusa a rodar enquanto ela existir). O teste continua lacrado até lá.
 
 Data: 2026-12-03. Decisões do usuário:
 - "pode baixar o WH-PN e fazer o lacre 3";
@@ -31,11 +30,21 @@ O sistema é o circuito WH com ruído de processo antes da não linearidade. Os 
 Configuração **por regra, sem ajuste no WH-PN**: a mesma do WH do A4 ao A6, mais as duas opções do A7.
 - nx = 8, nz = 2, grau 5, n-arx = 30, hank = 40; margem c = 0;
 - `--iters-lin 300 --iters-nl 1000 --iters-ref 300 --top 3 --ga-pop 16 --ga-gens 12 --short-iters 15 --fallback-dense 1 --rho-select 0.999 --u-clip 1`;
+- **`--rho-max 0.999`** (desvio da configuração do WH, ver §3.1);
 - A7: `--n-sub 4000 --n-sub-frac 0.2` (busca simbólica sobre 13 107 linhas) e `--extrap lin --extrap-cap 0.1`;
 - sementes 1–30, 4 processos em paralelo (memória), prioridade baixa;
 - binário `aegis_a7.exe` (`cpp/build_a7`), SHA-256 `668dfcfa289d072a8b73040f6a96054476c3b3f3c9b085581f45a84436833756`, conferido pelo `run_a8.sh`.
 
 Cada semente treina um modelo; o mesmo modelo é avaliado nos dois testes, sem reajuste. A validação (realizações 9–10) é a única usada para escolher entre candidatos.
+
+### 3.1 Desvio fixado no desenvolvimento (só dados de estimação; teste lacrado)
+
+Três execuções de teste com a configuração do WH (`results_a8/smoke`) degeneraram para o modelo linear: checkpoint 0 do DENSE e recuo com g = 0.
+- O diagnóstico por checkpoint (`aegis_a8 --diag-ck 1`, `results_a8/dev`) mostrou a causa: a partir do 1º checkpoint, o LM deixa A instável (ρ ≈ 1,0015, contra 0,9986 do modelo linear). A simulação livre diverge cerca de 500 amostras depois do fim do treino.
+- Pontuar a validação com g limitada (`--score-bounded 1`) não mudou nada.
+- Com a certificação de estabilidade **durante** o LM (`--rho-max 0.999`, opção do A5, já no `aegis_a7`), as sementes 1 e 2: sem divergência, A certificada, sem recuo para o DENSE. O V_B do DENSE foi 0,0926 e 0,0923, contra 0,0934 do linear.
+- O limite 0,999 é o mesmo da certificação já registrada; 0,9999 também foi testado e não foi escolhido.
+- [limitação] A validação é dominada pelo ruído de processo (cerca de 12 mV): o ganho não linear visível nela é de cerca de 1 %, e a escolha por validação tem pouco poder.
 
 **Avaliação:**
 - x0 estimado por LM nas 50 primeiras amostras do teste;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A8 (experiments/a8/A8_PREREG.md): frozen AEGIS-SS (aegis_a7, A5 options + --extrap lin --extrap-cap 0.1
+# A8 (experiments/a8/A8_PREREG.md): frozen AEGIS-SS (aegis_a7, A5 options + --rho-max 0.999 + --extrap lin --extrap-cap 0.1
 # + --n-sub-frac 0.2) on the Wiener–Hammerstein benchmark with process noise (seal 3).
 # Refuses to run unless the pre-registration, this script, the preparation and the analysis are committed
 # and unchanged, and the binary hash matches. The sealed test is extracted here, after the pre-registration
@@ -39,7 +39,7 @@ one() {
   "$ROOT/experiments/phase0/lowprio.sh" "$A7" --data "$P/est.csv" --train-end 65536 --val-end 81920 \
     --nx 8 --nz 2 --deg 5 --n-arx 30 --hank 40 --n-sub 4000 --n-sub-frac 0.2 --clip-margin 0 --seed "$s" \
     --iters-lin 300 --iters-nl 1000 --iters-ref 300 --top 3 --ga-pop 16 --ga-gens 12 --short-iters 15 --fallback-dense 1 \
-    --rho-select 0.999 --u-clip 1 --extrap lin --extrap-cap 0.1 \
+    --rho-max 0.999 --rho-select 0.999 --u-clip 1 --extrap lin --extrap-cap 0.1 \
     --holdout "$P/test_multisine.csv" --holdouts "$P/test_sweep.csv" --warmup 50 --late 1000 \
     --out "$O/seed_$s.json" > "$O/log_$s.txt" 2>&1
 }

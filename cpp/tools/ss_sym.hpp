@@ -388,8 +388,13 @@ inline LmResult slm_fit(SModel& m, const Data& d, int k_from, int k_to, int max_
 
 struct Scores2 { double train = NAN, val = NAN, va = NAN, vb = NAN; bool ok = false; };
 
+/** A8 --score-bounded: when set, sscore uses this function instead (validation simulation with g
+ *  bounded outside the training range, as in the hold-out evaluation). nullptr (default) = unchanged. */
+inline Scores2 (*g_score_hook)(const SModel&, const Data&, int, int, double) = nullptr;
+
 /** Scores in original units (sy = output std); all NaN when the simulation diverges. */
 inline Scores2 sscore(const SModel& m, const Data& d, int te, int ve, double sy) {
+    if (g_score_hook) return g_score_hook(m, d, te, ve, sy);
     Scores2 s;
     Vec yh;
     if (!ssimulate(m, d, ve, &yh, 0, 0, nullptr)) return s;

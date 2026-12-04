@@ -245,6 +245,38 @@ HoldoutScore holdout_score(ss::SModel m, const ss::Data& h, int warm, int late, 
     return r;
 }
 
+
+// A8 --score-bounded 1: validation scores (checkpoint choice, fallback) from a simulation in which g is
+// bounded outside the model's training range of z (and u with --u-clip), widened by --clip-margin, with
+// the same rule as the hold-out evaluation (clamp, or the capped linear extension with --extrap lin).
+// The training rows stay inside the range by construction, so only the validation part can change.
+ss::Scores2 bounded_sscore(const ss::SModel& m, const ss::Data& d, int te, int ve, double sy) {
+    ss::Scores2 s;
+    ss::Mat St;
+    if (!ss::ssimulate(m, d, te, nullptr, 0, 0, nullptr, nullptr, &St)) return s;
+    ss::Vec lo(m.nz, std::numeric_limits<double>::infinity()), hi(m.nz, -std::numeric_limits<double>::infinity());
+    for (int k = 0; k < te; ++k)
+        for (int i = 0; i < m.nz; ++i) { lo[i] = std::min(lo[i], St(k, i)); hi[i] = std::max(hi[i], St(k, i)); }
+    if (g_u_clip) {
+        double ul = std::numeric_limits<double>::infinity(), uh = -ul;
+        for (int k = 0; k < te; ++k) { ul = std::min(ul, d.u[k]); uh = std::max(uh, d.u[k]); }
+        lo.push_back(ul); hi.push_back(uh);
+    }
+    for (size_t i = 0; i < lo.size(); ++i) { const double w = hi[i] - lo[i]; lo[i] -= g_clip_margin * w; hi[i] += g_clip_margin * w; }
+    ss::Vec yh;
+    if (esim(m, d, ve, true, lo, hi, yh, nullptr, nullptr, g_extrap_lin, g_extrap_cap) >= 0) return s;
+    auto rmse = [&](int a0, int b0) {
+        double q = 0;
+        for (int k = a0; k < b0; ++k) { const double r = yh[k] - d.y[k]; q += r * r; }
+        return std::sqrt(q / std::max(1, b0 - a0)) * sy;
+    };
+    const int mid = te + (ve - te) / 2;
+    s.train = rmse(0, te); s.val = rmse(te, ve); s.va = rmse(te, mid); s.vb = rmse(mid, ve);
+    s.ok = std::isfinite(s.val) && std::isfinite(s.train);
+    if (!s.ok) s = ss::Scores2{};
+    return s;
+}
+
 std::string jsweep(const std::vector<std::array<double, 4>>& sw) {
     std::string o = "[";
     for (size_t i = 0; i < sw.size(); ++i)
@@ -308,6 +340,9 @@ int main(int argc, char** argv) {
     g_u_clip = geti("u-clip", 0) != 0;
     g_extrap_lin = a.count("extrap") && a["extrap"] == "lin";  // A7
     g_extrap_cap = a.count("extrap-cap") ? std::atof(a["extrap-cap"].c_str()) : -1.0;
+    // A8 --score-bounded 1: bounded validation scoring (default off = unchanged behaviour)
+    const bool score_bounded = geti("score-bounded", 0) != 0;
+    if (score_bounded) { g_clip_margin = a.count("clip-margin") ? std::atof(a["clip-margin"].c_str()) : 0.0; ss::g_score_hook = &bounded_sscore; }
     ss::Model lin = ss::init_linear(d, te, nx, n_arx, std::max(hank, nx + 1));
     int init_scalings = 0;
     if (ss::g_rho_max > 0)
@@ -324,6 +359,16 @@ int main(int argc, char** argv) {
     ss::SModel tmp = dense;
     tmp.unpack(dense_last);
     const ss::Scores2 s_den_last = ss::sscore(tmp, d, te, ve, sy);
+    if (geti("diag-ck", 0) != 0) {  // A8 development diagnostic (stderr only; no effect on the fit or the JSON)
+        for (size_t i = 0; i < ck.size(); ++i) {
+            tmp.unpack(ck[i]);
+            const ss::Scores2 sc = ss::sscore(tmp, d, te, ve, sy);
+            ss::Vec yh;
+            const int dr = esim(tmp, d, ve, false, {}, {}, yh, nullptr, nullptr);
+            std::cerr << "ck " << i << " rho " << ss::spectral_radius(tmp.A) << " cert0999 " << ss::certify_rho(tmp.A, 0.999)
+                      << " train " << sc.train << " va " << sc.va << " divRow " << dr << "\n";
+        }
+    }
     ss::Scores2 s_den;
     const int ck_den = ss::pick_checkpoint(dense, ck, d, te, ve, sy, &s_den);
     const ss::SModel dense_final = dense;      // the reported DENSE model (chosen checkpoint)
@@ -466,6 +511,8 @@ int main(int argc, char** argv) {
     if (g_extrap_lin || n_sub_frac > 0.0)  // A7 options in use
         o << ",\"a7\":{\"extrapLin\":" << (g_extrap_lin ? "true" : "false") << ",\"nSubFrac\":" << jnum(n_sub_frac)
           << ",\"nSub\":" << std::min(te, n_sub_req) << "}";
+    if (score_bounded)  // A8 option in use
+        o << ",\"a8\":{\"scoreBounded\":true,\"clipMargin\":" << jnum(g_clip_margin) << ",\"extrapCap\":" << jnum(g_extrap_cap) << "}";
     o << hold_json << "}\n";
     std::cout << "nx=" << nx << " nz=" << nz << " seed=" << seed << " dense vb=" << jnum(s_den.vb) << " symb vb="
               << jnum(s_sym.vb) << " terms " << dense.nterms() << "->" << sym_terms << " (" << t_lin + t_den + t_sym << " s)\n";

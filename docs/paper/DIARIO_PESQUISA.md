@@ -1235,6 +1235,15 @@ Três execuções de teste do pipeline, só com os dados de estimação (`result
   - A validação tem ruído de processo, que domina o erro: o ganho possível de um modelo não linear sobre ela é pequeno, e a escolha por validação perde poder.
 - **Consequência:** rodar o A8 com a configuração do rascunho compararia, na prática, modelos lineares. O congelamento foi suspenso e a decisão foi levada ao usuário. [limitação][artigo]
 
+### 2026-12-03 — Desenvolvimento do A8 (só estimação do WH-PN) e congelamento do pré-registro
+
+Decisão do usuário: "Desenvolver antes".
+- **Pontuação limitada da validação** (`aegis_a8 --score-bounded 1`, binário só de desenvolvimento em `cpp/build_a7`, SHA-256 a0d34095…; desligada, idêntica ao `aegis_a7`: SB semente 1 igual byte a byte, salvo os tempos). **Sem efeito**: os mesmos checkpoints e V_B. Resultado negativo registrado.
+- **Diagnóstico por checkpoint** (`--diag-ck 1`): a partir do 1º checkpoint, ρ(A) ≈ 1,0015 (o linear tem 0,9986); a simulação livre diverge cerca de 500 amostras depois do fim do treino. A causa é a instabilidade de A, não g.
+- **`--rho-max 0.999`** (certificação durante o LM, opção do A5): sementes 1 e 2 sem divergência, A certificada, sem recuo. V_B do DENSE 0,0926 e 0,0923, contra 0,0934 do linear; SYMB 0,0935 e 0,0924. Também foi testado 0,9999 (V_B semelhantes), não escolhido: 0,999 é o limite já registrado.
+- [limitação] Na validação com ruído de processo, o ganho não linear visível é de cerca de 1 %.
+- **Pré-registro A8 congelado** com `--rho-max 0.999` como desvio documentado (§3.1). Binário do A8: o `aegis_a7` (668dfcfa…), sem mudança. O código-fonte agora também contém as opções de desenvolvimento do `aegis_a8`, desligadas por padrão.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.
