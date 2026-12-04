@@ -1284,6 +1284,31 @@ Pedido do usuário: "Faça o 2 mas com os termos com expoentes reais que é o no
 - **Leitura:** o gargalo é a validação ruidosa, que não mede a simulação sem ruído. Proposta ao usuário: validação pela média dos 100 períodos da varredura senoidal do pacote.
 - **Desvio de regra (registrado):** um comando chamou `python3 -` por engano. O processo ficou esperando entrada, não executou código nenhum e foi encerrado (TaskStop).
 
+### 2026-12-04 — A9: varredura média como validação quase sem ruído (lacre 4)
+
+- Decisão do usuário: "sim, siga com a média dos períodos da varredura".
+- **Lacre 4** (commit `b0cb900`, antes de qualquer extração): todas as outras medições adicionais do WH-PN ficaram lacradas para a confirmação do A9, com hashes calculados em fluxo e valores não lidos. São elas: combinado, fade-out, senos, triângulos 1 e 2, entrada zero. A varredura `WH_SineSweepInput_meas.csv` foi liberada para desenvolvimento. [artigo]
+- Extração (`tool/experiments/a9_prepare.dart`), pela regra fixada no lacre: períodos 2–100, média de u e y, 64 161 linhas, sem compensar o deslocamento de 1 amostra. SHA-256 de `sweep_avg.csv`: `c26b85ba…`.
+- **Falha registrada:** a 1ª versão lia o membro por `Process.start('unzip')` dentro do Dart e travou por 10 min sem consumir CPU. Encerrei o processo, extraí o membro para o diretório temporário da sessão, conferi o SHA-256 e passei a ler o arquivo. Com isso a extração levou 5 s.
+- Ruído: por período, 42,6 mV; o que sobra na média é estimado em **4,3 mV**. O desvio de cada período em relação à média fica estável entre 41,3 e 43,4 mV nos períodos 1 a 100, sem deriva.
+- **[limitação] Regime de amplitude diferente.**
+  - Entrada da varredura: valor eficaz 2,44 V, picos de −3,53 a 3,58 V, amplitude quase constante.
+  - Estimação: 0,76 V eficaz, picos de −2,99 a 3,31 V.
+  - A saída da varredura (−0,363 a 0,373) passa cerca de 12% da faixa da estimação (−0,313 a 0,332).
+  - A varredura do teste oficial tem 0,71 V eficaz (documentação).
+  - Ou seja, a validação nova mede simulação sem ruído, mas **com extrapolação**. Ela favorece modelos que extrapolam bem e pode não representar o regime do teste.
+- `aegis_a9` ganhou a opção `--ml-select-file F`: o checkpoint do ajuste com modelo de ruído é escolhido pelo RMSE de simulação em F, com a métrica dos testes (rmseLin). O checkpoint 0 é o modelo EO, e a pontuação de cada checkpoint fica no JSON (`selTrace`). Desligada, nada muda. Binário recompilado: `366dc79f…`.
+- Nota: o `aegis_a8.exe` foi recompilado em 03/12 às 21:48, durante a checagem de equivalência do A9. O A8 não depende dele: usou o `aegis_a7` (668dfcfa, intacto).
+- Rodada v4 (sementes 1–4): trajetória da v2 (só NLL) com o checkpoint escolhido pela varredura média; a varredura também entra como holdout descritivo.
+
+### 2026-12-04 — A9 v4: resultado (desfavorável)
+
+- Na varredura média, **todos** os modelos (EO e ML, DENSE e SYMB) saem do domínio do treino: as latentes z chegam a 10²–10⁷, contra cerca de ±5 a ±30 no treino. O RMSE fica entre 250 e 1335 mV, pior que prever zero (a saída tem 211 mV eficazes). A simulação sem limitação diverge em 6 de 8 casos.
+- A escolha pela varredura fica no checkpoint 0 (o modelo EO) em 7 de 8 casos; no outro, empata. Os testes (já abertos, só descritivo) não mudam.
+- Conclusão: a varredura de 2,44 V eficaz mede só extrapolação e não serve para decidir o modelo de ruído. O modelo de ruído com expoentes reais segue sem evidência a favor. [artigo] [limitação]
+- **Defeito de relatório corrigido:** com uma escolha externa (v3 por simulação, v4 pela varredura), o campo `nllVal` do ML recebia a pontuação da escolha em vez da NLL. As conclusões da v3 não usaram essa coluna. Corrigido em `ss_ekf.hpp`; `aegis_a9` agora tem sha `0269492d…`.
+- Próximo passo possível, que depende do usuário: liberar `WH_SineInput_meas` do lacre 4 (senos periódicos em 5 amplitudes, com média por período e amplitudes dentro da faixa do treino) como validação quase sem ruído no regime certo. O resto do lacre 4 continua reservado para a confirmação.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

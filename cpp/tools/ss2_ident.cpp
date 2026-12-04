@@ -455,6 +455,17 @@ int main(int argc, char** argv) {
         const int ml_nn = geti("ml-nn", 2);
         ss::g_ml_oe_w = a.count("ml-oe") ? std::atof(a["ml-oe"].c_str()) : 0.0;
         ss::g_ml_select_sim = a.count("ml-select") && a["ml-select"] == "sim";
+        // A9 v4 --ml-select-file F: checkpoint chosen by the hold-out simulation RMSE on F (rmseLin, the test metric:
+        // from sample `warmup`, bounded linear extension), normalised with the training statistics like a hold-out.
+        ss::Data hsel;
+        const std::string sel_file = a.count("ml-select-file") ? a["ml-select-file"] : "";
+        if (!sel_file.empty()) {
+            if (!read_csv(sel_file, hsel.u, hsel.y)) { std::cerr << "cannot read selection file\n"; return 2; }
+            for (size_t k = 0; k < hsel.u.size(); ++k) { hsel.u[k] = (hsel.u[k] - mu) / su; hsel.y[k] = (hsel.y[k] - my) / sy; }
+            g_clip_margin = a.count("clip-margin") ? std::atof(a["clip-margin"].c_str()) : 0.0;
+            const int warm = geti("warmup", 50), late = geti("late", 1000);
+            ss::g_ml_select_fn = [&, warm, late](const ss::SModel& mm) { return holdout_score(mm, hsel, warm, late, sy, d, te).rmse_lin; };
+        }
         auto stage = [&](ss::SModel& m, const char* name) {
             const auto tm = std::chrono::steady_clock::now();
             const ss::Scores2 s0 = ss::sscore(m, d, te, ve, sy);
@@ -473,14 +484,20 @@ int main(int argc, char** argv) {
             for (size_t i = 0; i < r.noise.An.a.size(); ++i) o << (i ? "," : "") << jnum(r.noise.An.a[i]);
             o << "],\"Cn\":[";
             for (size_t i = 0; i < r.noise.Cn.a.size(); ++i) o << (i ? "," : "") << jnum(r.noise.Cn.a[i]);
-            o << "],\"equation\":" << jstr(m.equation()) << ",\"seconds\":" << jnum(secs(tm)) << "}}";
+            o << "]";
+            if (!sel_file.empty()) {
+                o << ",\"selTrace\":[";
+                for (size_t i = 0; i < r.sel_trace.size(); ++i) o << (i ? "," : "") << jnum(r.sel_trace[i]);
+                o << "]";
+            }
+            o << ",\"equation\":" << jstr(m.equation()) << ",\"seconds\":" << jnum(secs(tm)) << "}}";
             return o.str();
         };
         std::string jd = ck_den >= 0 ? stage(dense_ev, "dense") : "\"dense\":null";
         std::string js = "\"symbolic\":null";
         if (sym_choice >= 0) js = stage(sym_ev, "symbolic");
         else if (fallback) { sym_ev = dense_ev; js = "\"symbolic\":\"fallback (= dense)\""; }
-        a9_json = ",\"a9\":{\"iters\":" + std::to_string(ml_it) + ",\"nn\":" + std::to_string(ml_nn) + ",\"oeWeight\":" + jnum(ss::g_ml_oe_w) + ",\"selectSim\":" + (ss::g_ml_select_sim ? "true" : "false") + ",\"fitExponents\":" + (ml_exp ? "true" : "false") + "," + jd + "," + js + "}";
+        a9_json = ",\"a9\":{\"iters\":" + std::to_string(ml_it) + ",\"nn\":" + std::to_string(ml_nn) + ",\"oeWeight\":" + jnum(ss::g_ml_oe_w) + ",\"selectSim\":" + (ss::g_ml_select_sim ? "true" : "false") + (sel_file.empty() ? std::string() : ",\"selectFile\":" + jstr(sel_file)) + ",\"fitExponents\":" + (ml_exp ? "true" : "false") + "," + jd + "," + js + "}";
     }
     std::string hold_json;
     if (a.count("holdout")) {

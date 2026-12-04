@@ -602,3 +602,8 @@ Pedido do usuário: "Faça o 2 mas com os termos com expoentes reais que é o no
   - v3 (híbrido + escolha pela simulação na validação): volta ao modelo por erro de saída, sem mudança. [limitação][artigo]
 - **Leitura:** o gargalo é a validação ruidosa, que não mede a simulação sem ruído. Proposta ao usuário: validação pela média dos 100 períodos da varredura senoidal do pacote.
 - **Desvio de regra (registrado):** um comando chamou `python3 -` por engano. O processo ficou esperando entrada, não executou código nenhum e foi encerrado (TaskStop).
+
+## 2026-12-04 — A9 v4: varredura média como validação (lacre 4)
+- Lacre 4 (`b0cb900`): as outras medições adicionais do WH-PN ficaram lacradas; a varredura foi liberada. `sweep_avg.csv` = média dos períodos 2–100, com ruído residual de cerca de 4,3 mV. Regime: 2,44 V eficaz contra 0,76 V na estimação, ou seja, com extrapolação.
+- `aegis_a9 --ml-select-file`: escolha do checkpoint pela simulação na varredura média. Rodada v4 nas sementes 1–4 (`results_a9/dev/v4_*`).
+- v4: desfavorável. A varredura média leva todos os modelos à extrapolação (250–1335 mV); a escolha fica no checkpoint 0. Corrigido o relatório de nllVal sob escolha externa.

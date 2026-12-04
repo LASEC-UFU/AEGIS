@@ -22,6 +22,7 @@
 // g_rho_sel > 0, as for every final model). Every accepted step keeps rho(An) certified < 0.999.
 #include "ss_sym.hpp"
 
+#include <functional>
 #include <thread>
 
 namespace ss {
@@ -30,6 +31,9 @@ namespace ss {
  *  weight w relative to the initial costs) and checkpoint choice by validation simulation (V_A). */
 inline double g_ml_oe_w = 0.0, g_ml_oe_c = 0.0;
 inline bool g_ml_select_sim = false;
+// A9 v4 (--ml-select-file): checkpoint chosen by an external noise-free score (lower = better), e.g. the
+// simulation RMSE on the period-averaged swept sine (seal 4); takes precedence over the two choices above.
+inline std::function<double(const SModel&)> g_ml_select_fn;
 
 struct ExpRef { int c = 0, t = 0, f = 0; double lo = 0, hi = 0; };
 
@@ -219,6 +223,7 @@ struct MlResult {
     std::string status = "max_iter";
     double nll_train0 = NAN, nll_train = NAN, nll_val0 = NAN, nll_val = NAN, cn_scale = NAN;
     Noise noise;
+    std::vector<double> sel_trace;  // external score of each checkpoint (v4), checkpoint 0 = starting model
 };
 
 /** Fits the noise model jointly with the NL-LFR (and its real exponents) on [0, te); keeps the
@@ -333,6 +338,7 @@ inline MlResult ml_fit(SModel& m, const Data& d, int te, int ve, int iters, int 
         if (g_rho_sel > 0.0 && !certify_rho(mc.A, g_rho_sel)) continue;
         double v = ml_nll(mc, qc, d, te, ve);
         if (g_ml_select_sim) { const Scores2 sc = sscore(mc, d, te, ve, 1.0); v = sc.ok ? sc.va : std::numeric_limits<double>::infinity(); }
+        if (g_ml_select_fn) { v = g_ml_select_fn(mc); if (!std::isfinite(v)) v = std::numeric_limits<double>::infinity(); res.sel_trace.push_back(v); }
         if (v < bv) { bv = v; res.checkpoint = i; }
     }
     if (res.checkpoint >= 0) {
@@ -341,7 +347,7 @@ inline MlResult ml_fit(SModel& m, const Data& d, int te, int ve, int iters, int 
         ml_unpack(mc, qc, ex, ck[size_t(res.checkpoint)]);
         m = mc;
         res.noise = qc;
-        res.nll_val = bv;
+        res.nll_val = (g_ml_select_fn || g_ml_select_sim) ? ml_nll(m, qc, d, te, ve) : bv;  // always the validation NLL
         res.nll_train = ml_nll(m, qc, d, 0, te);
     }
     return res;
