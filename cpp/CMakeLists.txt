@@ -186,6 +186,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   add_executable(aegis_a8 tools/ss2_ident.cpp)  # A8: same source, + --score-bounded (flags off = aegis_a7)
   aegis_set_options(aegis_a8)
   aegis_static_runtime(aegis_a8)
+  add_executable(aegis_a9 tools/ss2_ident.cpp)  # A9: same source, + --noise-ml (EKF process-noise model, real exponents refined; flags off = aegis_a8)
+  aegis_set_options(aegis_a9)
+  aegis_static_runtime(aegis_a9)
 endif()
 
 # ── WASM target (Emscripten only) ────────────────────────────────

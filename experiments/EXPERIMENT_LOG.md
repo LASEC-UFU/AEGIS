@@ -589,3 +589,16 @@ Decisão do usuário: "Desenvolver antes".
   - O ruído de processo domina; o AEGIS-SS não tem modelo de ruído.
   - Transitório: no teste 2, 17,5 mV a partir da amostra 1000.
 - A tese do artigo precisa ser restringida aos sistemas sem ruído de processo. Decisão do usuário.
+### 2026-12-04 — A9: modelo de ruído (opção 2, com expoentes reais), desenvolvimento
+
+Pedido do usuário: "Faça o 2 mas com os termos com expoentes reais que é o nosso diferencial".
+- **Implementação:**
+  - `cpp/tools/ss_ekf.hpp` e binário `aegis_a9` (`cpp/build_a7`), com a opção `--noise-ml 1`. Desligada, o resultado é idêntico ao do `aegis_a7` (SB semente 1, salvo os tempos).
+  - EKF no estado aumentado, verossimilhança concentrada na escala, LM com Jacobiana por diferenças finitas em threads.
+  - Parâmetros refinados juntos: o modelo inteiro, o ruído e **os expoentes não inteiros**, cada um no intervalo entre seus inteiros.
+- **Resultados** (sementes 1–4, só estimação; testes do WH-PN já abertos, só descritivos; `experiments/a9/A9_DEV.md`): **desfavoráveis**.
+  - v1 (ruído nos estados): o modelo sem ruído diverge.
+  - v2 (ruído colorido em z): a NLL melhora, mas a simulação piora (mediana do SYMB no teste 1: 35,3 → 41,5 mV).
+  - v3 (híbrido + escolha pela simulação na validação): volta ao modelo por erro de saída, sem mudança. [limitação][artigo]
+- **Leitura:** o gargalo é a validação ruidosa, que não mede a simulação sem ruído. Proposta ao usuário: validação pela média dos 100 períodos da varredura senoidal do pacote.
+- **Desvio de regra (registrado):** um comando chamou `python3 -` por engano. O processo ficou esperando entrada, não executou código nenhum e foi encerrado (TaskStop).

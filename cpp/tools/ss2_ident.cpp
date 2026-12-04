@@ -11,7 +11,7 @@
 //   aegis_ss2 --data est.csv --train-end N --val-end M --nx n --nz z --deg d --seed s
 //             [--n-arx 30 --hank 40 --iters-lin 300 --iters-nl 1000 --iters-ref 300
 //              --top 3 --ga-pop 40 --ga-gens 40] --out r.json
-#include "ss_sym.hpp"
+#include "ss_ekf.hpp"  // includes ss_sym.hpp (A9 noise model)
 
 #include <algorithm>
 #include <array>
@@ -444,6 +444,44 @@ int main(int argc, char** argv) {
     int a4_terms = sym_terms;
     std::string a4_eq = sym_eq;
     if (fallback) { sym_final = dense_final; s_a4 = s_den; a4_terms = dense_final.nterms(); a4_eq = dense_final.equation(); }
+    // A9 --noise-ml 1: process-noise model (EKF, concentrated likelihood) fitted jointly with the final
+    // models, real exponents included with --ml-exp 1 (ss_ekf.hpp). The test sets are evaluated with the
+    // refined noise-free models; the A4/A5 fields above keep the output-error models. Off = unchanged.
+    ss::SModel dense_ev = dense_final, sym_ev = sym_final;
+    std::string a9_json;
+    if (geti("noise-ml", 0) != 0) {
+        const int ml_it = geti("ml-iters", 40), ml_th = geti("ml-threads", 1);
+        const bool ml_exp = geti("ml-exp", 1) != 0;
+        const int ml_nn = geti("ml-nn", 2);
+        ss::g_ml_oe_w = a.count("ml-oe") ? std::atof(a["ml-oe"].c_str()) : 0.0;
+        ss::g_ml_select_sim = a.count("ml-select") && a["ml-select"] == "sim";
+        auto stage = [&](ss::SModel& m, const char* name) {
+            const auto tm = std::chrono::steady_clock::now();
+            const ss::Scores2 s0 = ss::sscore(m, d, te, ve, sy);
+            const int nex = int(ss::real_exponents(m).size());
+            ss::SModel mm = m;
+            const ss::MlResult r = ss::ml_fit(mm, d, te, ve, ml_it, ml_th, ml_exp, ml_nn);
+            if (r.checkpoint >= 0) m = mm;
+            const ss::Scores2 s1 = ss::sscore(m, d, te, ve, sy);
+            std::ostringstream o;
+            o << "\"" << name << "\":{\"oe\":{\"valSim\":" << jnum(s0.val) << ",\"vbSim\":" << jnum(s0.vb)
+              << ",\"nllTrain\":" << jnum(r.nll_train0) << ",\"nllVal\":" << jnum(r.nll_val0) << "},\"ml\":{\"valSim\":" << jnum(s1.val)
+              << ",\"vbSim\":" << jnum(s1.vb) << ",\"nllTrain\":" << jnum(r.nll_train) << ",\"nllVal\":" << jnum(r.nll_val)
+              << ",\"iterations\":" << r.iterations << ",\"status\":\"" << r.status << "\",\"checkpoint\":" << r.checkpoint
+              << ",\"checkpoints\":" << r.checkpoints << ",\"cnInitScale\":" << jnum(r.cn_scale) << ",\"realExponents\":" << nex
+              << ",\"rhoEst\":" << jnum(ss::spectral_radius(m.A)) << ",\"An\":[";
+            for (size_t i = 0; i < r.noise.An.a.size(); ++i) o << (i ? "," : "") << jnum(r.noise.An.a[i]);
+            o << "],\"Cn\":[";
+            for (size_t i = 0; i < r.noise.Cn.a.size(); ++i) o << (i ? "," : "") << jnum(r.noise.Cn.a[i]);
+            o << "],\"equation\":" << jstr(m.equation()) << ",\"seconds\":" << jnum(secs(tm)) << "}}";
+            return o.str();
+        };
+        std::string jd = ck_den >= 0 ? stage(dense_ev, "dense") : "\"dense\":null";
+        std::string js = "\"symbolic\":null";
+        if (sym_choice >= 0) js = stage(sym_ev, "symbolic");
+        else if (fallback) { sym_ev = dense_ev; js = "\"symbolic\":\"fallback (= dense)\""; }
+        a9_json = ",\"a9\":{\"iters\":" + std::to_string(ml_it) + ",\"nn\":" + std::to_string(ml_nn) + ",\"oeWeight\":" + jnum(ss::g_ml_oe_w) + ",\"selectSim\":" + (ss::g_ml_select_sim ? "true" : "false") + ",\"fitExponents\":" + (ml_exp ? "true" : "false") + "," + jd + "," + js + "}";
+    }
     std::string hold_json;
     if (a.count("holdout")) {
         ss::Data h;
@@ -452,8 +490,8 @@ int main(int argc, char** argv) {
         const int warm = geti("warmup", 50), late = geti("late", 1000);
         g_clip_margin = a.count("clip-margin") ? std::atof(a["clip-margin"].c_str()) : 0.0;
         const auto t3 = std::chrono::steady_clock::now();
-        const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_final, h, warm, late, sy, d, te) : HoldoutScore{};
-        const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_final, h, warm, late, sy, d, te) : HoldoutScore{};
+        const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_ev, h, warm, late, sy, d, te) : HoldoutScore{};
+        const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_ev, h, warm, late, sy, d, te) : HoldoutScore{};
         hold_json = ",\"holdout\":{\"file\":" + jstr(a["holdout"]) + ",\"rows\":" + std::to_string(h.u.size()) +
                     ",\"warmup\":" + std::to_string(warm) + ",\"late\":" + std::to_string(late) + ",\"dense\":" + jhold(hd) +
                     ",\"symbolic\":" + jhold(hs) + ",\"seconds\":" + jnum(secs(t3)) + "}";
@@ -473,8 +511,8 @@ int main(int argc, char** argv) {
             ss::Data h;
             if (!read_csv(file, h.u, h.y)) { std::cerr << "cannot read hold-out " << file << "\n"; return 2; }
             for (size_t k = 0; k < h.u.size(); ++k) { h.u[k] = (h.u[k] - mu) / su; h.y[k] = (h.y[k] - my) / sy; }
-            const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_final, h, warm, late, sy, d, te) : HoldoutScore{};
-            const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_final, h, warm, late, sy, d, te) : HoldoutScore{};
+            const HoldoutScore hd = ck_den >= 0 ? holdout_score(dense_ev, h, warm, late, sy, d, te) : HoldoutScore{};
+            const HoldoutScore hs = (sym_choice >= 0 || fallback) ? holdout_score(sym_ev, h, warm, late, sy, d, te) : HoldoutScore{};
             out += std::string(cnt++ ? "," : "") + "{\"file\":" + jstr(file) + ",\"rows\":" + std::to_string(h.u.size()) +
                    ",\"dense\":" + jhold(hd) + ",\"symbolic\":" + jhold(hs) + "}";
         }
@@ -513,7 +551,7 @@ int main(int argc, char** argv) {
           << ",\"nSub\":" << std::min(te, n_sub_req) << "}";
     if (score_bounded)  // A8 option in use
         o << ",\"a8\":{\"scoreBounded\":true,\"clipMargin\":" << jnum(g_clip_margin) << ",\"extrapCap\":" << jnum(g_extrap_cap) << "}";
-    o << hold_json << "}\n";
+    o << a9_json << hold_json << "}\n";
     std::cout << "nx=" << nx << " nz=" << nz << " seed=" << seed << " dense vb=" << jnum(s_den.vb) << " symb vb="
               << jnum(s_sym.vb) << " terms " << dense.nterms() << "->" << sym_terms << " (" << t_lin + t_den + t_sym << " s)\n";
     return 0;
