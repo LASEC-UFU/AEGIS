@@ -19,20 +19,20 @@ h256() { sha256sum "$1" | cut -c1-64; }
 [ "$(h256 "$P/est.csv")" = 62f868d74e206facabc72db248956abfa607038a7417fa99923cd148c3816745 ] || { echo "refusing: est.csv changed" >&2; exit 3; }
 
 # 1. extract the sealed test (hash checked inside; columns by header only)
-if [ ! -s "$P/test_multisine.csv" ] || [ ! -s "$P/test_sweep.csv" ]; then
+if [ ! -s "$P/test_1.csv" ] || [ ! -s "$P/test_2.csv" ]; then
   dart run tool/experiments/a8_prepare.dart extract 2>&1 | sed 's/Running build hooks\.\.\.//g' | tee "$R/extract.log"
-  [ -s "$P/test_multisine.csv" ] && [ -s "$P/test_sweep.csv" ] || { echo "extract failed" >&2; exit 4; }
+  [ -s "$P/test_1.csv" ] && [ -s "$P/test_2.csv" ] || { echo "extract failed" >&2; exit 4; }
 fi
 manifest() {
-  printf '{"time":"%s","step":"%s","commit":"%s","prereg":"%s","run":"%s","prepare":"%s","analysis":"%s","aegis_a7":"%s","ss_sym":"%s","ss_core":"%s","ss2_ident":"%s","est":"%s","test_multisine":"%s","test_sweep":"%s"}\n' \
+  printf '{"time":"%s","step":"%s","commit":"%s","prereg":"%s","run":"%s","prepare":"%s","analysis":"%s","aegis_a7":"%s","ss_sym":"%s","ss_core":"%s","ss2_ident":"%s","est":"%s","test_1":"%s","test_2":"%s"}\n' \
     "$(date -Iseconds)" "$1" "$(git rev-parse HEAD)" "$(h256 experiments/a8/A8_PREREG.md)" "$(h256 experiments/a8/run_a8.sh)" \
     "$(h256 tool/experiments/a8_prepare.dart)" "$(h256 tool/experiments/a8_analysis.dart)" "$(h256 "$A7")" \
     "$(h256 cpp/tools/ss_sym.hpp)" "$(h256 cpp/tools/ss_core.hpp)" "$(h256 cpp/tools/ss2_ident.cpp)" \
-    "$(h256 "$P/est.csv")" "$(h256 "$P/test_multisine.csv")" "$(h256 "$P/test_sweep.csv")" >> "$R/MANIFEST.jsonl"
+    "$(h256 "$P/est.csv")" "$(h256 "$P/test_1.csv")" "$(h256 "$P/test_2.csv")" >> "$R/MANIFEST.jsonl"
 }
 manifest start
 
-# 2. one model per seed, evaluated on both tests (main holdout = multisine, extra = sweep)
+# 2. one model per seed, evaluated on both tests (main holdout = test_1, extra = test_2 (column order; A8_PREREG §7))
 one() {
   local s="$1" O="$R/symb"; mkdir -p "$O"
   [ -s "$O/seed_$s.json" ] && return 0
@@ -40,7 +40,7 @@ one() {
     --nx 8 --nz 2 --deg 5 --n-arx 30 --hank 40 --n-sub 4000 --n-sub-frac 0.2 --clip-margin 0 --seed "$s" \
     --iters-lin 300 --iters-nl 1000 --iters-ref 300 --top 3 --ga-pop 16 --ga-gens 12 --short-iters 15 --fallback-dense 1 \
     --rho-max 0.999 --rho-select 0.999 --u-clip 1 --extrap lin --extrap-cap 0.1 \
-    --holdout "$P/test_multisine.csv" --holdouts "$P/test_sweep.csv" --warmup 50 --late 1000 \
+    --holdout "$P/test_1.csv" --holdouts "$P/test_2.csv" --warmup 50 --late 1000 \
     --out "$O/seed_$s.json" > "$O/log_$s.txt" 2>&1
 }
 export -f one; export R P A7 ROOT

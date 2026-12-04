@@ -1250,6 +1250,13 @@ Decisão do usuário: "Desenvolver antes".
 - O README e a descrição oficial (PDF) não dão a ordem das colunas.
 - **Correção (desvio registrado, fixada sem olhar valores):** dentro do par u (colunas 2–3) e do par y (4–5), a varredura é a coluna com exatamente 64 161 linhas preenchidas (um período, item 4 do README); a outra é o multisine. Qualquer outro caso para. O script imprime só os tamanhos das colunas.
 
+### 2026-12-03 — A8: 2ª parada na extração e emenda posicional (§7 do pré-registro)
+
+- A regra estrutural (varredura = 64 161 linhas) falhou: as quatro colunas têm 16 384 linhas. Foi impresso só o número de linhas.
+- Busca na documentação pública (README, PDF oficial, página do 4TU, loader `nonlinear_benchmarks`): nenhuma fonte dá a ordem das colunas.
+- **Emenda §7:** teste 1 = colunas (2, 4), teste 2 = (3, 5). Q1 e Q2 são simétricos nos dois testes; só o rótulo da comparação descritiva com a literatura se perde. [limitação]
+- Nenhum critério, configuração ou braço mudou.
+
 ## Pendências e decisões do usuário (atualizado em 2026-11-27)
 
 - ~~Resultado do A1 e abertura dos testes do WH e do SB~~ feitos em 2026-11-26.

@@ -63,25 +63,18 @@ void main(List<String> args) {
     final head = [for (final h in r.first) h.replaceAll('"', '').trim()];
     stdout.writeln('test header: ${head.join(' | ')}');
     // Expected (benchmark description): a multisine and a swept sine, input and output each.
-    // Deviation (A8_PREREG §2, recorded in the journal): the header is "r,,u,,y,,fs," (two unnamed columns
-    // per signal, as in the estimation file), so names alone cannot tell the multisine from the sweep.
-    // Structural rule fixed without looking at signal values: within the u pair (columns 2-3) and the y pair
-    // (4-5), the sweep is the column with exactly 64161 filled rows (one swept-sine period, README item 4);
-    // the other is the multisine. Only column lengths are printed; any other layout stops here.
+    // Deviations (A8_PREREG §7, recorded in the journal): the header is "r,,u,,y,,fs," (two unnamed columns
+    // per signal, as in the estimation file); the length rule (sweep = 64161 rows) failed, all four columns
+    // have 16384 rows; neither the README, the official description nor the public loader states the order.
+    // Positional rule, fixed without looking at signal values: test_1 = (u col 2, y col 4),
+    // test_2 = (u col 3, y col 5). The confirmatory criteria are symmetric in the two tests.
     check(head.length >= 6 && head[0] == 'r' && head[2] == 'u' && head[4] == 'y' && head[1].isEmpty && head[3].isEmpty && head[5].isEmpty,
         'unexpected header layout');
-    int filled(int j) => r.sublist(1).where((row) => row.length > j && row[j].trim().isNotEmpty).length;
-    final lens = [for (var j = 2; j < 6; j++) filled(j)];
-    stdout.writeln('filled rows, columns 2..5: ${lens.join(', ')}');
-    const sweepLen = 64161;
-    check([lens[0], lens[1]].where((n) => n == sweepLen).length == 1, 'u pair: no single column of $sweepLen rows');
-    final uSw = lens[0] == sweepLen ? 2 : 3, uMs = 5 - uSw;
-    final ySw = uSw + 2, yMs = uMs + 2;
     List<double> c(int j) => [for (final row in r.sublist(1)) if (row.length > j && row[j].trim().isNotEmpty) double.parse(row[j])];
-    final um = c(uMs), ym = c(yMs), us = c(uSw), ys = c(ySw);
-    check(um.length == ym.length && us.length == ys.length && us.length == sweepLen, 'column lengths');
-    writeCsv('$out/test_multisine.csv', um, ym);
-    writeCsv('$out/test_sweep.csv', us, ys);
+    final u1 = c(2), u2 = c(3), y1 = c(4), y2 = c(5);
+    check(u1.length == y1.length && u2.length == y2.length, 'column lengths');
+    writeCsv('$out/test_1.csv', u1, y1);
+    writeCsv('$out/test_2.csv', u2, y2);
     return;
   }
   stderr.writeln('usage: a8_prepare.dart estimation|extract');

@@ -1,7 +1,7 @@
 // A8 analysis (experiments/a8/A8_PREREG.md §5). Frozen with the pre-registration; run once, after the manifest commit.
 //   dart run tool/experiments/a8_analysis.dart                      > experiments/a8/A8_RESULTS.md
 //   dart run tool/experiments/a8_analysis.dart --dir DIR --dry      (dry run on development data; no criterion verdict)
-// Records: main holdout = test_multisine, holdouts[0] = test_sweep. Statistics: the frozen A4 ones
+// Records: main holdout = test_1, holdouts[0] = test_2 (column order of the official test file; A8_PREREG §7). Statistics: the frozen A4 ones
 // (tool/experiments/a4_analysis.dart, selftest there); Holm as in a6_analysis.dart.
 import 'dart:io';
 import 'dart:math' as math;
@@ -52,7 +52,7 @@ void main(List<String> args) {
   final selS = pickByVal({for (final s in seeds) s: js[s] == null ? double.infinity : fin(js[s]!['symbolicA4']?['val'])});
   final selD = pickByVal({for (final s in seeds) s: js[s] == null ? double.infinity : fin(js[s]!['dense']?['val'])});
 
-  final tests = ['multisine', 'varredura'];
+  final tests = ['1 (1ª coluna)', '2 (2ª coluna)'];
   final pQ1 = <double>[], medOk = <bool>[], divOk = <bool>[], rat = <double>[];
   for (var t = 0; t < 2; t++) {
     final files = {for (final j in js.values) (rec(j, t)?['file'] as String?)?.split(RegExp(r'[\\/]')).last};
@@ -96,7 +96,7 @@ void main(List<String> args) {
 
   final ph = holm(pQ1);
   out.writeln('\n## Critério (A8_PREREG.md §5)\n');
-  out.writeln('| condição | multisine | varredura | resultado |');
+  out.writeln('| condição | teste 1 | teste 2 | resultado |');
   out.writeln('|---|---|---|---|');
   final q1 = medOk[0] && medOk[1] && ph[0] < 0.05 && ph[1] < 0.05;
   final q2 = divOk[0] && divOk[1];
@@ -106,6 +106,8 @@ void main(List<String> args) {
   out.writeln('| Q2: SYMB-lin com ≤ 2/30 divergências | ${ndiv(col(0, 'symbolic', 'rmseLin'))} | ${ndiv(col(1, 'symbolic', 'rmseLin'))} | ${v(q2)} |');
 
   out.writeln('\n## Literatura (fixada no pré-registro; indicativa, não é teste)\n');
+  out.writeln('Não está documentado qual coluna do arquivo de teste é o multisine e qual é a varredura (A8_PREREG §7). '
+      'A correspondência entre os testes 1 e 2 e as colunas abaixo é desconhecida.\n');
   out.writeln('| método | varredura | multisine |');
   out.writeln('|---|---|---|');
   out.writeln('| SMC temperado (Svensson et al., MSSP 2018) [R] | 0,014 (unidade não declarada; provavelmente V, ou seja 14 mV) | 0,015 |');

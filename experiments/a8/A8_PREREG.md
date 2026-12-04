@@ -87,3 +87,18 @@ O A1 (NARX) não entra: cerca de 40 min por semente, e o ganho do AEGIS-SS sobre
 3. Commit do manifesto (`MANIFEST_A8.txt`).
 4. `a8_analysis.dart`, uma vez, para `A8_RESULTS.md`; depois o relatório.
 5. Falhas, sementes refeitas e qualquer desvio entram no diário e no relatório.
+
+## 7. Emenda (2026-12-03), antes de qualquer treino e sem leitura de valores do teste
+
+A extração parou duas vezes, nas proteções previstas no §2. Nada foi impresso além do cabeçalho e do número de linhas preenchidas por coluna.
+1. O cabeçalho é `r,,u,,y,,fs,`: duas colunas sem nome por sinal, como no arquivo de estimação.
+2. A regra estrutural seguinte (a varredura teria 64 161 linhas, um período segundo o README) falhou: as quatro colunas de u e y têm 16 384 linhas. Isso é coerente com a varredura rápida do teste (DC–15 kHz a 4,29 MHz/min, cerca de 0,21 s).
+3. A ordem das colunas não está no README, na descrição oficial (PDF), na página do 4TU nem no loader público `nonlinear_benchmarks` (que trata cada coluna como um conjunto, sem rótulo).
+
+**Regra posicional:**
+- teste 1 = (u coluna 2, y coluna 4);
+- teste 2 = (u coluna 3, y coluna 5).
+
+Q1 e Q2 exigem o resultado **nos dois testes**, então o veredito não depende de qual coluna é qual. Só a comparação com a literatura (descritiva) perde o rótulo; ela será apresentada como "teste 1 / teste 2, correspondência desconhecida".
+
+Os nomes dos arquivos, as chaves do manifesto e os rótulos da análise foram trocados (`test_multisine` / `test_sweep` → `test_1` / `test_2`). Nenhum critério, configuração ou braço mudou.
